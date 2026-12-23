@@ -94,7 +94,7 @@ def test_what_happened(page):
     pg = page()
     ask(pg, "front door last hour")  # (not "today": a minute after midnight nothing has happened yet)
     text = pg.locator(".rows").inner_text()
-    assert text.index("Top Hit") < text.index("Controls") and "Unlocked" in text and "by you" in text
+    assert text.index("Top Hit") < text.index("Activity\n") and "Front door unlocked, then locked" in text and "by you" in text
     ask(pg, "front")
     text = pg.locator(".rows").inner_text()
     assert text.index("Top Hit") < text.index("Camera events") and "Person · Front yard" in text

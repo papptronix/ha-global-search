@@ -8,7 +8,10 @@ gesture-tap-button floor-plan dots-grid devices cctv shape tools palette sofa vi
 backup-restore math-log wrench harddisk network memory information application code-braces code-tags bell chart-line
 file-code lightbulb toggle-switch-variant toggle-switch-variant-off power-plug lock lock-open-variant garage garage-open
 television cast speaker thermometer water-percent motion-sensor motion-sensor-off door-closed door-open video robot-vacuum
-thermostat fan home cog water water-off bed countertop hanger eye help-circle play flash""".split()
+thermostat fan home cog water water-off bed countertop hanger eye help-circle play flash bell-ring blinds
+blinds-open doorbell gas-cylinder gate gate-open home-export-outline home-import-outline lightbulb-on lightbulb-outline lock-alert
+map-marker molecule-co music music-off robot-vacuum-alert shield-lock shield-off-outline smoke-detector-variant-alert television-off
+water-alert window-closed window-open""".split()
 
 src = open(sys.argv[1], encoding="utf-8").read()
 found = dict(re.findall(r'export (?:var|const) (mdi[A-Za-z0-9]+)\s*=\s*"([^"]+)"', src))

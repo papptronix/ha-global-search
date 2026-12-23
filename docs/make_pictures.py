@@ -110,7 +110,7 @@ def main():
 
 
 CSS = """*{margin:0;box-sizing:border-box}body{width:1280px;font-family:-apple-system,'SF Pro Display',Inter,sans-serif}
-.more{width:1280px;display:flex;justify-content:center;gap:44px;padding:8px 0 16px}.more figure{width:356px}.more img{display:block;width:356px;border-radius:34px;box-shadow:0 0 0 1px #8b8f9866}.more figcaption{color:#8b8f98}"""
+.more{width:1280px;display:flex;justify-content:center;gap:44px;padding:8px 0 16px}.more figure{width:356px}.more img{display:block;width:356px;border-radius:34px;box-shadow:0 0 0 1px #8b8f9866}.more figcaption{color:#8b8f98;text-align:center;font-size:21px;margin-top:20px}"""
 
 
 def compose(b, made):

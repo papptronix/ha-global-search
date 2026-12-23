@@ -196,7 +196,7 @@ class GlobalSearchPanel extends HTMLElement {
       const only = onlyOf(this._config), E2 = this._hass.entities || {}, may = (id) => !listed(this._config.exclude, id) && !E2[id]?.hidden, watch = hasRecordings(this._hass) ? watchOf(this._hass) : null; // (the package sensor has its own rows)
       const got = await lookBack(this._hass, { ...when, rest: [this._room?.title, text].filter(Boolean).join(" "), ids: ids.filter((id) => may(id) && id !== watch), may, kinds: only.length ? only : null });
       if (turn !== this._turn || !this._d.open) return;
-      const late = Object.entries(got.late || {}); this._past = got; this._waiting = false; this._late = late.length ? new Set(late.map(([k]) => k)) : null; this._show(true); this._busy();
+      const late = Object.entries(got.late || {}); this._past = got; if (got.failed) this._failed = true; this._waiting = false; this._late = late.length ? new Set(late.map(([k]) => k)) : null; this._show(true); this._busy();
       // What was slow comes in under the rest when it is there: nothing above it moves. Past half a minute it is given up, and that is said.
       const over = new Promise((ok) => { setTimeout(ok, 27000, null); });
       for (const [k, p] of late) Promise.race([p, over]).then((r) => {
@@ -251,7 +251,7 @@ class GlobalSearchPanel extends HTMLElement {
       if (b) h.append(b); g.after(next); label();
     };
     let inIt = null; const led = new Map(); // a room typed by name: { name, first }, for its own group; and the names of the groups a kind or a state leads with
-    const some = (keys, lit = 3) => { for (const k of keys) { const list = groups.get(k); if (list?.length) add(k === "room" ? inIt.name : led.get(k) || NAMES[k], list, { all: k, most: led.has(k) ? (list.length > 6 ? 4 : 6) : k === "light" ? lit : k === "room" ? inIt.first : k === "control" ? 4 : 3 }); } }; // a short group that leads is shown whole
+    const some = (keys, lit = 3) => { for (const k of keys) { const list = groups.get(k); if (list?.length) add(k === "room" ? inIt.name : led.get(k) || NAMES[k], list, { all: k, most: led.has(k) ? (list.length > 6 ? 4 : 6) : k === "light" ? lit : k === "room" ? inIt.first : k === "control" ? 4 : k === "activity" && when.said ? 6 : 3 }); } }; // a short group that leads is shown whole
     const say = (t) => { const n = el("div", "none", t); this._rows.append(n); this._none = n; }, aiRow = () => { if (!this._ai?.isConnected && !idle && !this._room && text.length > 2 && !this._waiting && hasRecordings(this._hass) && (kind === "event" || (!kind && (lead === "event" || !hits.length || past.includes("event"))))) this._rows.append((this._ai = this._pictures(text))); };
     const soon = () => { if (!kind && (this._waiting || this._late?.size)) this._rows.append((this._bone = this._bones(2, { late: true, still: !this._waiting, pic: !!this._late?.has("event") && this._late.size === 1 }))); };
     const missed = () => { if (this._failed && !this._late?.size && !this._waiting && !this._missN?.isConnected) this._rows.append((this._missN = el("div", "note", "Some of what happened could not be loaded."))); };
@@ -397,10 +397,10 @@ class GlobalSearchPanel extends HTMLElement {
       const cam = first.kind === "area" ? norm(first.title) : null;
       this._last = () => {
         n.classList.toggle("wait", !!this._late?.has("activity"));
-        const p = this._past || {}, real = (p.activity || []).filter((x) => !/^(automation|script|scene)\./.test(x.entity)), a = real.find((x) => about.includes(x.entity)), e = cam && (p.event || []).find((x) => norm(x.words?.[0]?.[0]).startsWith(cam)), x = [a, e].filter(Boolean).sort((q, w) => w.t - q.t)[0] || real.find((x) => or.includes(x.entity)); // no door or motion: whatever else changed there
+        const p = this._past || {}, real = (p.activity || []).filter((x) => !/^(automation|script|scene)\./.test(x.entity)), a = real.find((x) => (x.all || [x.entity]).some((id) => about.includes(id))), e = cam && (p.event || []).find((x) => norm(x.words?.[0]?.[0]).startsWith(cam)), x = [a, e].filter(Boolean).sort((q, w) => w.t - q.t)[0] || real.find((x) => (x.all || [x.entity]).some((id) => or.includes(id))); // no door or motion: whatever else changed there
         const asked = about.length ? about : or; // said only of what was asked, and answered in full, for the whole week
         if (!x) return say(asked.length && asked.every((id) => p.told?.has(id)) ? "Nothing new in the last 7 days" : " ");
-        say(x.entity === first.entity ? `Last: ${x.sub}` : `Last: ${x.title} · ${x.sub}`); n.disabled = false; n.onclick = () => this._open({ it: x });
+        say((x.all || [x.entity]).includes(first.entity) ? `Last: ${[x.sub.startsWith(x.did) ? "" : x.did, x.sub].filter(Boolean).join(" · ")}` : `Last: ${x.title} · ${x.sub}`); n.disabled = false; n.onclick = () => this._open({ it: x });
       };
       if (this._past || !this._waiting) this._last();
     }

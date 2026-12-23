@@ -88,7 +88,8 @@ test("fast enough with a very big home", () => {
   assert.ok(t1 - t0 < 1500 && (performance.now() - t1) / 7 < 120, `${t1 - t0} ${(performance.now() - t1) / 7}`);
 });
 
-import { dayOf, lookBack, moment, readWhen, tell } from "../src/past.js";
+import { dayOf, lookBack, moment, readWhen, real, tell } from "../src/past.js";
+import { called, story, worth } from "../src/story.js";
 const TZ = "America/Los_Angeles", NOW = Date.parse("2026-12-22T17:30:00Z"); // Tuesday 9:30 in the morning there
 const said = (q) => { const w = readWhen(q, NOW, TZ), f = (t) => t && new Date(t).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit" }).replace(",", ""); return [w.rest, f(w.from), f(w.to), w.first]; };
 test("time in plain words", () => {
@@ -113,7 +114,7 @@ test("looking back: recordings, activity and runs, only what fits and in time", 
       : m.media_content_id.endsWith("bestnest") ? { children: [{ title: "2026-12-20" }, { title: "2026-12-21" }, { title: "notes" }] } : { children: m.media_content_id.endsWith("2026-12-21") ? ["210510.front_yard.person.Sidewalk-Street.6.18.m1.jpg", "210510.front_yard.person.Sidewalk-Street.6.18.m1.webp", "090000.garage.person.Garage-Inside.6.18.m1.jpg"].map((title) => ({ title })) : [] } };
   const got = await lookBack(h, { ...readWhen("front last night", NOW, TZ), ids: ["lock.front"] }, NOW);
   assert.deepEqual(got.event.map((e) => [e.title, e.pic]), [["A courier with a box", "210510.front_yard.person.Sidewalk-Street.6.18.m1.webp"]]); assert.match(got.event[0].sub, /^Front yard · .*9:05/); assert.match(got.event[0].path, /camera=front_yard&day=2026-12-21&event=210510/);
-  assert.deepEqual(got.activity.map((a) => a.title), ["Front door"]); assert.match(got.activity[0].sub, /^Unlocked · .*by you$/); assert.deepEqual(got.run_, []);
+  assert.deepEqual(got.activity.map((a) => [a.title, a.did]), [["Front door unlocked", "Unlocked"]]); assert.match(got.activity[0].sub, /9:00.* · by you$/); assert.deepEqual(got.run_, []);
   const k = await lookBack(h, { ...readWhen("kitchen motion", NOW, TZ), ids: [] }, NOW); assert.deepEqual(k.run_.map((x) => x.path), ["/config/automation/trace/auto1?run_id=r1"]);
   const caps = { ...h, callWS: async (m) => (m.type === "best_nest/captions" ? { captions: { "2026-12-21/090000.garage.person.Garage-Inside.6.18.m1": "Courier puts a parcel by the freezer" } } : h.callWS(m)) };
   for (const q of ["package", "delivery yesterday", "parcels", "courier"]) { const e = (await lookBack(caps, { ...readWhen(q, NOW, TZ), ids: [] }, NOW)).event; assert.ok(e.some((x) => /parcel by the freezer/.test(x.title)), q); }
@@ -250,4 +251,84 @@ test("in a room's group what is on now leads its part", () => {
   const list = [t("media_player.a", "A"), t("media_player.b", "B"), t("switch.d", "D"), t("switch.c", "C")], worth = (x) => ({ A: 3, B: 2, D: 1, C: 0 })[x.title];
   assert.deepEqual(roomGroup({ states, entities: {} }, list, worth, (x) => active({ states, entities: {} }, x)).list.map((x) => x.title), ["B", "A", "C", "D"]);
   assert.deepEqual(roomGroup({ states, entities: {} }, list, worth).list.map((x) => x.title), ["A", "B", "D", "C"]);
+});
+
+// ---- what happened, as a person would tell it ----
+const T0 = Date.parse("2026-12-22T08:00:00Z") / 1e3;
+/** A small home, and what is told of it. rows: [minutes, entity, state, more] */
+const tale = (things, rows, more = {}) => {
+  const states = {}, entities = {}; for (const [id, name, attrs = {}, reg = {}] of things) { states[id] = st(id, "off", { friendly_name: name, ...attrs }); entities[id] = { entity_id: id, ...reg }; }
+  return story({ states, entities, areas: { k: { name: "Kitchen" }, g: { name: "Garage" } }, devices: {}, ...more }, rows.map(([m, entity_id, state, x]) => ({ when: T0 + m * 60, entity_id, state, ...x })), 0);
+};
+const titles = (l) => l.map((x) => x.title);
+
+test("names in a sentence: said once, without what the event says already", () => {
+  assert.equal(called("Garage Side Door Door"), "Garage side door"); assert.equal(called("Front Door Lock", /^lock$/i), "Front door"); assert.equal(called("Lock", /^lock$/i), "Lock"); assert.equal(called("Family Room TV"), "Family Room TV");
+});
+
+test("a state written again after a restart or a lost signal is no event", () => {
+  const lock = [["binary_sensor.front", "Front Door Lock", { device_class: "lock" }]];
+  assert.deepEqual(titles(tale(lock, [[0, "binary_sensor.front", "on"], [60, "binary_sensor.front", "off"], [100, "binary_sensor.front", "unavailable"], [101, "binary_sensor.front", "off"], [120, "binary_sensor.front", "unknown"], [121, "binary_sensor.front", "off"]])), ["Front door locked", "Front door unlocked"]);
+  assert.deepEqual(titles(tale(lock, [[0, "binary_sensor.front", "off"]])), [], "at rest from the start: when it came to rest is not known");
+  const button = [["button.mop", "Mop front door"]], used = new Date(T0 * 1e3).toISOString();
+  assert.deepEqual(titles(tale(button, [[0, "button.mop", used], [300, "button.mop", used]])), ["Mop front door pressed"], "a button gets its old state back at a start: nobody pressed it");
+});
+
+test("a beginning and its end are one event", () => {
+  const home = [["lock.front", "Front door"], ["media_player.tv", "Den TV", { device_class: "tv" }], ["vacuum.r", "Robo"], ["cover.g", "Garage door", { device_class: "garage" }], ["light.a", "Desk lamp"]];
+  assert.deepEqual(titles(tale(home, [[0, "lock.front", "unlocked", { context_user_id: "u1" }], [1, "lock.front", "locked"]])), ["Front door unlocked, then locked"]);
+  assert.equal(tale(home, [[0, "lock.front", "unlocked", { context_user_id: "u1" }], [1, "lock.front", "locked"]])[0].row.context_user_id, "u1", "and who unlocked it is still said");
+  assert.deepEqual(titles(tale(home, [[0, "lock.front", "unlocked"], [30, "lock.front", "locked"]])), ["Front door locked", "Front door unlocked"], "half an hour apart they are two");
+  assert.deepEqual(titles(tale(home, [[0, "media_player.tv", "on"], [5, "media_player.tv", "playing"], [9, "media_player.tv", "idle"], [95, "media_player.tv", "off"]])), ["Den TV was on for 1 h 35 min"]);
+  assert.deepEqual(titles(tale(home, [[0, "media_player.tv", "off"], [1, "media_player.tv", "on"], [1.2, "media_player.tv", "off"]])), [], "on for seconds: a box that looked for its screen");
+  assert.deepEqual(titles(tale(home, [[0, "vacuum.r", "cleaning"], [20, "vacuum.r", "error"], [25, "vacuum.r", "cleaning"], [40, "vacuum.r", "returning"], [41, "vacuum.r", "docked"], [90, "vacuum.r", "docked"]])), ["Robo cleaned for 41 min", "Robo needs help"]);
+  assert.deepEqual(titles(tale(home, [[0, "cover.g", "open"], [12, "cover.g", "closing"], [12.3, "cover.g", "closed"]])), ["Garage door was open for 12 min"]);
+  assert.deepEqual(titles(tale(home, [[0, "light.a", "on"], [45, "light.a", "off"], [50, "light.a", "on"]])), ["Desk lamp turned on", "Desk lamp was on for 45 min"]);
+});
+
+test("one door that Home Assistant knows twice is told once", () => {
+  const home = [["lock.side", "Garage side door lock"], ["binary_sensor.side", "Garage side door lock door", { device_class: "lock" }], ["cover.g", "Garage door", { device_class: "garage" }], ["binary_sensor.g", "Garage Door Door", { device_class: "garage_door" }]];
+  assert.deepEqual(titles(tale(home, [[0, "lock.side", "unlocked"], [0.05, "binary_sensor.side", "on"], [2, "lock.side", "locked"], [2.1, "binary_sensor.side", "off"], [10, "binary_sensor.g", "on"], [10.1, "cover.g", "open"], [20, "cover.g", "closed"], [20.1, "binary_sensor.g", "off"]])), ["Garage door was open for 10 min", "Garage side door unlocked, then locked"]);
+});
+
+test("the last thing told of a door is how it is, whatever came before and however quickly", () => {
+  let seed = 7; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const home = [["lock.side", "Side door lock"], ["binary_sensor.side", "Side door lock door", { device_class: "lock" }], ["cover.g", "Garage door", { device_class: "garage" }]];
+  for (let k = 0; k < 3000; k++) {
+    let m = 0, locked = true, shut = true; const rows = [[-1, "lock.side", "locked"], [-1, "binary_sensor.side", "off"], [-1, "cover.g", "closed"]], both = k % 2;
+    for (let i = 0; i < 3 + rnd(8); i++) {
+      m += [0.05, 0.2, 1, 7, 90][rnd(5)] + 0.02;
+      if (rnd(4) === 0) { for (const [e, s] of [["lock.side", locked ? "locked" : "unlocked"], ["binary_sensor.side", locked ? "off" : "on"], ["cover.g", shut ? "closed" : "open"]]) { rows.push([m, e, "unavailable"], [m + 0.01, e, s]); } } // a restart
+      else if (rnd(2)) { locked = !locked; rows.push([m, "lock.side", locked ? "locked" : "unlocked"]); if (both) rows.push([m + 0.01, "binary_sensor.side", locked ? "off" : "on"]); } else { shut = !shut; rows.push([m, "cover.g", shut ? "closing" : "opening"], [m + 0.01, "cover.g", shut ? "closed" : "open"]); }
+    }
+    const l = tale(home, both ? rows : rows.filter((r) => r[1] !== "binary_sensor.side")), side = l.find((x) => /^Side/.test(x.title)), garage = l.find((x) => /^Garage/.test(x.title));
+    if (side) assert.equal(/ locked$/.test(side.title), locked, `${k}: ${side.title}`); else assert.ok(locked);
+    if (garage) assert.equal(!/ opened$/.test(garage.title), shut, `${k}: ${garage.title}`); else assert.ok(shut);
+  }
+});
+
+test("lights that go together are the room's, one lamp known twice is one, and motion is a stretch", () => {
+  const home = [["light.k1", "Pendant", {}, { area_id: "k" }], ["light.k2", "Counter", {}, { area_id: "k" }], ["light.bed", "Alex bed", {}, {}], ["light.bed2", "Bed Alex", {}, {}], ["binary_sensor.m", "Kitchen motion sensor", { device_class: "motion" }, { area_id: "k" }]];
+  assert.deepEqual(titles(tale(home, [[0, "light.k1", "on"], [0.1, "light.k2", "on"], [60, "light.k1", "off"], [60.2, "light.k2", "off"]])), ["Kitchen lights were on for 1 h"]);
+  assert.deepEqual([...tale(home, [[0, "light.k1", "on"], [0.1, "light.k2", "on"]])[0].all], ["light.k1", "light.k2"], "it happened to each of them");
+  assert.deepEqual(titles(tale(home, [[0, "light.bed", "on"], [0.02, "light.bed2", "on"]])), ["Alex bed turned on"]);
+  const m = tale(home, [[0, "binary_sensor.m", "on"], [1, "binary_sensor.m", "off"], [20, "binary_sensor.m", "on"], [21, "binary_sensor.m", "off"], [200, "binary_sensor.m", "on"]]);
+  assert.deepEqual(m.map((x) => [x.title, x.more]), [["Motion in Kitchen", []], ["Motion in Kitchen", ["2 times"]]]);
+});
+
+test("people, danger, and a device's own chatter only when there is nothing else", () => {
+  const home = [["person.a", "Alex"], ["binary_sensor.leak", "Water Leak Sensor 2", { device_class: "moisture" }], ["binary_sensor.sink", "Kitchen sink leak sensor", { device_class: "moisture" }], ["vacuum.r", "Robo", {}, { device_id: "d" }], ["switch.dust", "Robo Dust emptying", {}, { device_id: "dock" }]];
+  assert.deepEqual(titles(tale(home, [[0, "person.a", "not_home"], [30, "person.a", "Work"], [500, "person.a", "home"], [600, "binary_sensor.sink", "on"]])), ["Water at Kitchen sink", "Alex came home", "Alex arrived at Work", "Alex left"]);
+  const l = tale(home, [[0, "switch.dust", "on"], [1, "switch.dust", "off"], [5, "vacuum.r", "cleaning"]]);
+  assert.deepEqual(titles(worth(l)), ["Robo started cleaning"]); assert.deepEqual(titles(worth(l.filter((x) => x.dull))), ["Robo Dust emptying turned off", "Robo Dust emptying turned on"]);
+});
+
+test("runs: each automation once, what ran before what only looked, and the clock's own after the rest", () => {
+  const r = (of, t, x = {}) => ({ of, title: of, t, ...x }), l = [r("a", 9, { idle: true }), r("b", 8, { routine: true }), r("c", 7), r("a", 6), r("b", 5, { routine: true }), r("d", 4, { idle: true })];
+  assert.deepEqual(real(l).map((x) => [x.of, x.t]), [["c", 7], ["a", 6], ["b", 8], ["d", 4]]); assert.equal(real(l.filter((x) => x.of === "a")).length, 2, "one automation alone shows every run");
+});
+
+test("in another language: the thing's name and its state in the home's own words", async () => {
+  const h = { ...hass, config: { time_zone: TZ }, locale: { language: "de", time_zone: "server" }, formatEntityState: (s) => ({ unlocked: "Aufgeschlossen" })[s.state] || s.state, user: { id: "x" }, callWS: async (m) => (m.type === "logbook/get_events" ? [{ entity_id: "lock.front", state: "unlocked", when: NOW / 1e3 - 600 }] : []) };
+  const [a] = (await lookBack(h, { ...readWhen("front", NOW, TZ), ids: ["lock.front"] }, NOW)).activity; assert.equal(a.title, "Front door"); assert.match(a.sub, /^Aufgeschlossen · /); assert.equal(a.icon, undefined);
 });

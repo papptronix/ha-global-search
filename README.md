@@ -20,7 +20,7 @@ Assistant.
 - 💡 **Use it right there.** Lights, switches, scenes, scripts, locks, covers and players work in the list. No page to open first.
 - 🛋️ **Whole rooms.** Type `kitchen` for its lights as one, each light, then everything else in the room.
 - ❓ **Ask it.** `what is on`, `doors open`, `anything unlocked`, `offline`.
-- 🕘 **What happened, and who did it.** `front door last night`, `garage yesterday`.
+- 🕘 **What happened, and who did it.** `front door last night`, `today`. Real events in plain words: "Front door unlocked, then locked", "Alex came home", "TV was on for 2 h".
 - 🎬 **Camera events too.** Recordings show up beside everything else, with [Best Nest Camera](https://github.com/papptronix/ha-best-nest-camera).
 - ⚙️ **The rest of Home Assistant.** Automations and dashboard pages, and for administrators integrations, devices, settings and runs.
 - ⌨️ **Forgives a slip.** `kichen` finds the kitchen, and what you use most comes first.
@@ -110,6 +110,9 @@ pages:
   Otherwise they are all of the room's lights together.
 - **Words** like `lights`, `on` and `yesterday` are English. Names are found in any language, and the search is
   mirrored where Home Assistant reads right to left.
+- **What counts as an event:** something that happened, not every state Home Assistant writes down. A state that is only
+  repeated after a restart is left out, a beginning and its end are told as one ("was on for 2 h"), and an automation
+  shows under Runs once, by the last time it really ran. In languages other than English you see the name and the state.
 - **Who did it** is what Home Assistant's own activity says.
 - **Camera recordings** come from [Best Nest Camera](https://github.com/papptronix/ha-best-nest-camera). Without it
   that part is left out.

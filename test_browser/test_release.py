@@ -316,14 +316,14 @@ def test_only_activity_still_finds_what_happened_to_a_thing_by_its_name(page):
     pg = page()
     pg.evaluate("demo.el.setConfig({ float: true, only: ['activity'] })")
     ask(pg, "front door", 1300)
-    assert heads(pg) == ["Activity"] and under(pg, "Activity") == ["Front door", "Front door"], "the lock is not shown, its history is"
+    assert heads(pg) == ["Activity"] and under(pg, "Activity") == ["Front door unlocked, then locked"] * 2, "the lock is not shown, its history is"
     assert "Nothing found" not in pg.locator(".rows").inner_text()
     pg.evaluate("demo.el.setConfig({ float: true, only: ['controls', 'activity'] })")
     put(pg, [["binary_sensor.side_gate", "off", "Side gate", "hall", {"device_class": "door"}]])
     pg.evaluate("() => { const ws = demo.hass().callWS; demo.hass().callWS = async (m) => (m.type === 'logbook/get_events' && m.entity_ids.includes('binary_sensor.side_gate') ? [{ entity_id: 'binary_sensor.side_gate', state: 'on', when: Date.now() / 1e3 - 300 }] : ws(m)); }")
     pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
     ask(pg, "side gate", 1300)
-    assert under(pg, "Activity") == ["Side gate"], "a door sensor is no control, and its history is still found"
+    assert under(pg, "Activity") == ["Side gate opened"], "a door sensor is no control, and its history is still found"
 
 
 def test_the_everything_tile_opens_the_room_under_the_rooms_own_name(page):

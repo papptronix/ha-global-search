@@ -8,6 +8,13 @@ const LISTS = ["exclude", "confirm", "only", "may_be_offline"];
 const LABEL = { placeholder: "Text in the bar", float: "Raised, for a dashboard's footer", shift: "Move the bar up or down", only: "Search only these (none picked: everything)", confirm: "Ask first before using these", exclude: "Leave these out of the search", may_be_offline: "Never list these as offline" };
 const HELP = { shift: "A CSS length, such as -8px", confirm: "Entity ids. * stands for anything: script.party*", exclude: "Entity ids. * stands for anything: sensor.*_battery", may_be_offline: "Labels, or entity ids with *" };
 
+/** Searches that find something in this home: a room's lights, what is on, and what a door did last night. */
+export function examples(h) {
+  const E = h.entities || {}, D = h.devices || {}, S = Object.values(h.states || {}).filter((s) => !E[s.entity_id]?.hidden && !E[s.entity_id]?.entity_category), of = (p) => S.filter((s) => s.entity_id.startsWith(p)), room = (s) => h.areas?.[E[s.entity_id]?.area_id || D[E[s.entity_id]?.device_id]?.area_id]?.name, name = (s) => s?.attributes?.friendly_name;
+  const lit = of("light."), rooms = lit.map(room).filter(Boolean), at = rooms.find((r) => /kitchen|living/i.test(r)) || rooms[0], locks = of("lock."), door = [...locks, ...of("binary_sensor.").filter((s) => s.attributes.device_class === "door")].map(name).filter((n) => n && n.length < 20).sort((a, b) => /front/i.test(b) - /front/i.test(a))[0];
+  return [at && at.length < 18 && `${at.toLowerCase()} lights`, S.length > 0 && "what is on", door && `${door.toLowerCase()} last night`].filter(Boolean);
+}
+
 class GlobalSearchCard extends HTMLElement {
   static get version() { return VERSION; }
   static getStubConfig() { return {}; }
@@ -21,18 +28,30 @@ class GlobalSearchCard extends HTMLElement {
     if (config.pages != null && (typeof config.pages !== "object" || Array.isArray(config.pages) || !Object.values(config.pages).every((x) => typeof x === "string" && PATH.test(x)))) throw new Error("pages must give the path of a page for each thing");
     this._config = config; const shown = current(); if (shown && shown._host === this) shown.options(config); // a search that is open goes by the new options at once: what asks first
     if (!this.shadowRoot) {
-      this.attachShadow({ mode: "open" }).innerHTML = `<style>${BAR}</style><div class="w"><button class="bar" aria-haspopup="dialog">${GLASS_ICON}<span></span></button></div>`;
+      this.attachShadow({ mode: "open" }).innerHTML = `<style>${BAR}</style><div class="w"><button class="bar" aria-haspopup="dialog"><i>${GLASS_ICON}</i><span></span></button></div>`;
       this.shadowRoot.querySelector(".bar").addEventListener("click", (e) => { if (!this._hass) return; const p = panel(); p._host = this; p.open(this._hass, this._config, e.currentTarget); });
     }
-    this.shadowRoot.querySelector("span").textContent = config.placeholder || "Search your home";
+    this._text = config.placeholder || "Search your home"; this._line = this.shadowRoot.querySelector("span"); this._line.textContent = this._text; this._line.className = "";
+    this.shadowRoot.querySelector(".bar").setAttribute("aria-label", this._text); // (what it is called stays the same while it shows examples)
+    clearTimeout(this._turn); if (this.isConnected && this._hass) this._examples();
     this.shadowRoot.querySelector(".w").classList.toggle("float", !!config.float);
     this.style.transform = ""; if (config.shift && typeof config.shift === "string") this.style.transform = `translateY(${config.shift})`; // nudges the bar in a dashboard's footer (what is no length is left out)
   }
   // An open search belongs to the card it was opened from. When the dashboard builds that card again, the new one
   // carries the search on: the one with the same options, so a second search bar on the page cannot take it over
   // with other ones (what asks first). No card like it any more: the search closes (disconnectedCallback).
-  set hass(h) { this._hass = h; const p = current(); if (p && this.isConnected && (p._host === this || (!p._host?.isConnected && JSON.stringify(p._config) === JSON.stringify(this._config)))) { p._host = this; p.hass = h; } }
-  disconnectedCallback() { setTimeout(() => { const p = current(); if (p && p._host === this && !this.isConnected) p.close(); }, 1500); }
+  set hass(h) { const first = !this._hass; this._hass = h; if (first && this.isConnected) this._examples(); const p = current(); if (p && this.isConnected && (p._host === this || (!p._host?.isConnected && JSON.stringify(p._config) === JSON.stringify(this._config)))) { p._host = this; p.hass = h; } }
+  connectedCallback() { this.shadowRoot?.querySelector(".w").classList.toggle("rtl", getComputedStyle(this).direction === "rtl"); if (this._hass) this._examples(); }
+  // What can be typed, shown once when the page opens: three searches that fit this home, then the bar's own words again
+  // and rest. Not with words of your own in the bar, in another language than the search's, or when things should not move.
+  _examples() {
+    clearTimeout(this._turn); if (this._config?.placeholder) return;
+    const h = this._hass, lang = h.locale?.language || h.language || "en"; if (!/^en\b/i.test(lang) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const show = examples(h).map((x) => `Try “${x}”`).concat(this._text); let i = 0;
+    const next = () => { if (document.hidden) { this._turn = setTimeout(next, 3000); return; } const l = this._line, t = show[i++]; l.className = "out"; this._turn = setTimeout(() => { l.textContent = t; l.className = "in"; void l.offsetWidth; l.className = ""; if (i < show.length) this._turn = setTimeout(next, 3400); }, 300); };
+    if (show.length > 1) this._turn = setTimeout(next, 3000);
+  }
+  disconnectedCallback() { clearTimeout(this._turn); if (this._line) { this._line.textContent = this._text; this._line.className = ""; } setTimeout(() => { const p = current(); if (p && p._host === this && !this.isConnected) p.close(); }, 1500); }
   getCardSize() { return 1; }
   getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
 }

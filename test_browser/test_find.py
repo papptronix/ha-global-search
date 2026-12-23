@@ -361,3 +361,105 @@ def test_what_happened_comes_under_a_rooms_group_and_nothing_moves(page):
     assert h[:3] == ["Top Hit", "Lights", "Hall"] and h.index("Hall") < h.index("Activity") and pg.evaluate("kept.isConnected") and abs(pg.evaluate("kept.getBoundingClientRect().top") - y) < 2
     pg.locator(".h", has_text=re.compile("^Hall")).last.get_by_role("button").tap()
     assert under(pg, "Hall") == ["Front door", "Hall Motion", "Hall Temperature", "Hall motion lights", "Vacuum"], "its automation, in no room but called after it, and its device"
+
+
+# ---- what is still on its way ----
+SLOW = """([type, ms, fail]) => { const h = demo.hass(), ws = h.callWS; demo.el.hass = { ...h, callWS: async (m) => { if (m.type === type || (type === 'all' && m.type !== 'auth/sign_path')) { await new Promise((r) => setTimeout(r, ms)); if (fail) throw new Error('no'); } return ws(m); } }; }"""
+
+
+def slow(pg, kind, ms, fail=False):
+    pg.evaluate(SLOW, [kind, ms, fail])
+
+
+def loading(pg):
+    return pg.evaluate("""() => { const r = document.querySelector('global-search-panel').shadowRoot, seen = (e) => !!e && +getComputedStyle(e).opacity > .3; return { wheel: r.querySelector('.box').classList.contains('busy'), bones: seen(r.querySelector('.bones')), busy: r.querySelector('.rows').getAttribute('aria-busy') }; }""")
+
+
+def test_a_wheel_and_grey_rows_show_only_while_something_is_on_its_way(page):
+    pg = page()
+    slow(pg, "logbook/get_events", 1800)
+    ask(pg, "hall", 150)
+    rows = pg.locator(".row").count()
+    assert loading(pg) == {"wheel": True, "bones": False, "busy": "true"}, "a quick answer shows no grey rows: they wait a moment"
+    pg.wait_for_timeout(1300)
+    assert loading(pg)["bones"] and pg.locator(".row").count() == rows and pg.locator(".lately.wait").count() == 1
+    y = pg.evaluate("[...document.querySelector('global-search-panel').shadowRoot.querySelectorAll('.row')].pop().getBoundingClientRect().top")
+    pg.wait_for_function("document.querySelector('global-search-panel').shadowRoot.querySelector('.rows').innerText.includes('Activity')")
+    assert loading(pg) == {"wheel": False, "bones": False, "busy": "false"} and pg.locator(".bones, .lately.wait").count() == 0
+    assert abs(pg.locator(".row").nth(rows - 1).evaluate("(e) => e.getBoundingClientRect().top") - y) < 1, "nothing above moved"
+
+
+def test_what_happened_shows_the_shape_of_the_answer_at_once(page):
+    pg = page()
+    slow(pg, "logbook/get_events", 1200)
+    ask(pg, "front door today", 600)
+    assert loading(pg)["bones"] and pg.locator(".bone.big").count() == 1 and pg.locator(".row").count() == 0
+    pg.wait_for_function("document.querySelector('global-search-panel').shadowRoot.querySelectorAll('.row').length > 0")
+    assert pg.locator(".bones").count() == 0 and heads(pg)[0] == "Top Hit"
+
+
+def test_an_answer_that_takes_longer_than_the_rest_still_comes(page):
+    pg = page()
+    slow(pg, "logbook/get_events", 4200)
+    ask(pg, "hall", 3700)
+    assert "Runs" in heads(pg) and "Activity" not in heads(pg) and loading(pg)["bones"] and loading(pg)["wheel"], "the others did not wait for it"
+    pg.wait_for_function("document.querySelector('global-search-panel').shadowRoot.querySelector('.rows').innerText.includes('Activity')")
+    assert heads(pg)[-1] == "Activity" and not loading(pg)["wheel"] and pg.locator(".bones").count() == 0
+    assert pg.locator(".lately").inner_text().startswith("Last:")
+
+
+def test_a_slow_answer_to_an_older_search_is_dropped(page):
+    pg = page()
+    slow(pg, "logbook/get_events", 3600)
+    ask(pg, "hall", 3400)
+    ask(pg, "zzz", 5000)
+    assert "Activity" not in heads(pg) and pg.locator(".rows .none").inner_text() == "Nothing found for “zzz”" and not loading(pg)["wheel"]
+
+
+def test_nothing_found_is_not_said_before_everything_was_asked(page):
+    pg = page()
+    slow(pg, "config_entries/get", 1500)
+    ask(pg, "hue bridge", 900)
+    text = lambda: pg.evaluate("document.querySelector('global-search-panel').shadowRoot.querySelector('.rows').innerText")
+    assert "Nothing found" not in text()
+    pg.wait_for_timeout(1500)
+    assert not loading(pg)["wheel"] and pg.locator(".bones").count() == 0
+
+
+def test_the_wheel_stops_when_the_search_is_closed(page):
+    pg = page()
+    slow(pg, "all", 1500)
+    ask(pg, "hall", 100)
+    pg.locator(".close").tap()
+    pg.wait_for_timeout(200)
+    assert loading(pg)["wheel"] is False
+
+
+def bar_text(pg):
+    return pg.evaluate("document.querySelector('global-search-card').shadowRoot.querySelector('span').textContent")
+
+
+def test_the_bar_shows_what_can_be_typed_once_and_rests(page):
+    pg = page()
+    first = bar_text(pg)
+    seen = []
+    for _ in range(90):
+        t = bar_text(pg)
+        if t not in seen:
+            seen.append(t)
+        pg.wait_for_timeout(200)
+    assert first == "Search your home" and len(seen) == 4 and all(x.startswith("Try “") for x in seen[1:]) and "Try “what is on”" in seen, seen
+    assert bar_text(pg) == "Search your home" and pg.locator(".bar").get_attribute("aria-label") == "Search your home"
+    for x in seen[1:]:
+        ask(pg, x[5:-1], 900)
+        assert pg.locator(".row").count() > 0, f"{x} finds something in this home"
+
+
+def test_the_bar_keeps_its_own_words_when_told_to_or_when_nothing_should_move(page):
+    pg = page()
+    pg.evaluate("document.querySelector('global-search-card').setConfig({ placeholder: 'Find it' })")
+    pg.wait_for_timeout(3800)
+    assert bar_text(pg) == "Find it"
+    pg = page(reduced_motion="reduce")
+    pg.wait_for_timeout(3800)
+    assert bar_text(pg) == "Search your home"

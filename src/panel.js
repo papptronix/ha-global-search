@@ -2,7 +2,7 @@
 import { canDim, controlOf, dimOf, doorDevices, listed } from "./actions.js";
 import { byName, dict, makeIndex, marked, norm, plural, wordsOf } from "./match.js";
 import { active, domainOf, mayBeAway, meant, read, unfinished } from "./meant.js";
-import { askPictures, hasRecordings, lookBack, notable, readWhen, tell, watchOf, zoneOf } from "./past.js";
+import { askPictures, hasRecordings, lookBack, notable, readWhen, tell, unrun, watchOf, zoneOf } from "./past.js";
 import { isGroup, roomGroup, roomOf, roomSays, together } from "./room.js";
 import { askServer, entityThings, KINDS, onlyOf, otherThings, WHAT, wordOf } from "./things.js";
 import { scores, used } from "./usage.js";
@@ -36,9 +36,9 @@ class GlobalSearchPanel extends HTMLElement {
   constructor() {
     super();
     const r = this.attachShadow({ mode: "open" });
-    r.innerHTML = `<style>${PANEL}</style><dialog aria-label="Search"><div class="glass"></div><div class="sheet"><div class="list"><div class="rows"></div></div><div class="say" role="status"></div><div class="in"><div class="box">${icon(GLASS)}<button class="room" hidden><span class="rn"></span><span class="rx" aria-hidden="true">✕</span></button><span class="f"><span class="ghost" aria-hidden="true"><i></i><span></span></span><input type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search"></span><button class="x" aria-label="Clear" hidden>${icon(CROSS)}</button></div><button class="close" aria-label="Close">${icon(CROSS)}</button></div></div></dialog>`;
+    r.innerHTML = `<style>${PANEL}</style><dialog aria-label="Search"><div class="glass"></div><div class="sheet"><div class="list"><div class="rows"></div></div><div class="say" role="status"></div><div class="in"><div class="box"><span class="lens">${icon(GLASS)}<i></i></span><button class="room" hidden><span class="rn"></span><span class="rx" aria-hidden="true">✕</span></button><span class="f"><span class="ghost" aria-hidden="true"><i></i><span></span></span><input type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search"></span><button class="x" aria-label="Clear" hidden>${icon(CROSS)}</button></div><button class="close" aria-label="Close">${icon(CROSS)}</button></div></div></dialog>`;
     const $ = (q) => r.querySelector(q);
-    this._d = $("dialog"); this._list = $(".list"); this._rows = $(".rows"); this._in = $("input"); this._x = $(".x"); this._sheet = $(".sheet"); this._glass = $(".glass"); this._ghost = $(".ghost"); this._roomB = $(".room"); this._roomN = $(".rn"); this._say = $(".say"); this._shown = []; this._signed = new Map(); this._turn = 0;
+    this._d = $("dialog"); this._list = $(".list"); this._rows = $(".rows"); this._box = $(".box"); this._in = $("input"); this._x = $(".x"); this._sheet = $(".sheet"); this._glass = $(".glass"); this._ghost = $(".ghost"); this._roomB = $(".room"); this._roomN = $(".rn"); this._say = $(".say"); this._shown = []; this._signed = new Map(); this._turn = 0;
     this._in.addEventListener("input", () => { this._sel = 0; this._kind = null; this._find(); this._list.scrollTop = 0; this._settle(150); });
     this._in.addEventListener("keydown", (e) => this._key(e));
     this._in.addEventListener("keyup", (e) => { if (e.key === "Backspace") this._bsDown = false; }); this._in.addEventListener("blur", () => { this._bsDown = false; });
@@ -90,7 +90,7 @@ class GlobalSearchPanel extends HTMLElement {
     // (results already there wait for the next letter: rows never change under a finger)
     // (the names of labels are asked for only when the card's options use any; when they come to use some, at the next opening)
     const labels = [].concat(config.may_be_offline || []).length > 0;
-    if (!this._asked || Date.now() - this._asked > 6e5 || (labels && !this._labelled)) { this._asked = Date.now(); this._labelled = labels; askServer(hass, { labels }).then((m) => { if (labels && !m.labels) this._labelled = false; this._told(m); }); }
+    if (!this._asked || Date.now() - this._asked > 6e5 || (labels && !this._labelled)) { this._asked = Date.now(); this._labelled = labels; this._asking = !this._more; this._busy(); askServer(hass, { labels }).then((m) => { this._asking = false; if (labels && !m.labels) this._labelled = false; this._told(m); if (this._d.open && !this._shown.length && !this._waiting && this._in.value) this._show(); this._busy(); }, () => { this._asking = false; this._busy(); }); }
   }
   // What the server said: integrations, pages, the names of labels. The index is made again only when it is not what
   // it said the last time. Rows already there stay where they are; one that now has a page of its own says "Open".
@@ -105,7 +105,7 @@ class GlobalSearchPanel extends HTMLElement {
   // out). The same options given again change nothing: no row moves.
   options(config) { const same = JSON.stringify(config) === JSON.stringify(this._config); this._config = config; if (this._d.open && !same) { this._said = null; this._find(); } }
   close() { this._d.close(); }
-  _closed() { clearTimeout(this._later); this._turn++; this._said = null; this._say.textContent = ""; window.removeEventListener("popstate", this._leave); window.removeEventListener("location-changed", this._leave); for (const t of [window.visualViewport, window]) t?.removeEventListener("resize", this._fitted); window.visualViewport?.removeEventListener("scroll", this._fitted); empty(this._rows); this._shown = []; this._bar?.classList.remove("away"); this._from?.focus?.({ preventScroll: true }); }
+  _closed() { clearTimeout(this._later); this._turn++; this._waiting = false; this._late = this._looking = this._bone = null; this._busy(); this._said = null; this._say.textContent = ""; window.removeEventListener("popstate", this._leave); window.removeEventListener("location-changed", this._leave); for (const t of [window.visualViewport, window]) t?.removeEventListener("resize", this._fitted); window.visualViewport?.removeEventListener("scroll", this._fitted); empty(this._rows); this._shown = []; this._bar?.classList.remove("away"); this._from?.focus?.({ preventScroll: true }); }
   _fit() { // the part of the screen the keyboard leaves
     const v = window.visualViewport; if (!v || matchMedia(WIDE).matches) { this._sheet.style.height = this._sheet.style.top = ""; return; }
     const keys = innerHeight - v.height > 120 || v.offsetTop > 60;
@@ -181,24 +181,49 @@ class GlobalSearchPanel extends HTMLElement {
     this._lead = !when.said && !room && q.lead ? this._group(q) : null;
     if (!this._lead && !q.lead && !when.said && !room && text && !hits.length) { const held = unfinished(text, this._hass.areas, words); if (held) this._lead = this._group(held); } // "what is on in the k": still what is on, while nothing else fits
     const asked = JSON.stringify([typed, room?.id]);
-    if (asked !== this._said) { this._said = asked; this._past = null; this._ask(when, text, hits, only && text && !room ? this._wideOf("things")(text, { bonus: seen, limit: 60 }) : hits); }
+    if (asked !== this._said) { this._said = asked; this._past = null; this._failed = false; this._ask(when, text, hits, only && text && !room ? this._wideOf("things")(text, { bonus: seen, limit: 60 }) : hits); }
     this._hits = hits; this._text = text; this._when = when; this._idle = idle; this._show();
   }
 
   // The past is asked for once the typing stops; it comes in under what is already there. about: the things the words
   // found, whose past it is (with `only`, also the ones that are not shown).
   _ask(when, text, hits, about = hits) {
-    clearTimeout(this._later); this._waiting = false; const turn = ++this._turn;
+    clearTimeout(this._later); this._waiting = false; this._late = null; const turn = ++this._turn; this._busy();
     if (!(when.said || (text.length > 1) || this._room)) return;
-    this._waiting = true;
+    this._waiting = true; this._busy();
     this._later = setTimeout(async () => {
       const E = this._hass.entities || {}, top = about.filter((t) => t.entity && !this._hass.states[t.entity]?.attributes.unit_of_measurement && (E[t.entity]?.entity_category == null || ["lock", "binary_sensor"].includes(t.entity.split(".")[0]) && !/battery/.test(t.entity)) && (!this._lead || (this._named(t) && !this._lead.away(t)))).slice(0, 30).map((t) => t.entity), lead = text && !when.said && this._likeliest(hits), here = this._room || (lead?.kind === "area" && lead), near = here ? this._ents.filter((t) => t.area === here.area && NEWS(this._hass, t.entity)).map((t) => t.entity).slice(0, 30) : [], ids = text || this._room ? [...new Set([...(this._lead?.ids || []), ...near, ...top])] : when.from != null || when.first === "activity" ? notable(this._hass) : [];
       const only = onlyOf(this._config), E2 = this._hass.entities || {}, may = (id) => !listed(this._config.exclude, id) && !E2[id]?.hidden, watch = hasRecordings(this._hass) ? watchOf(this._hass) : null; // (the package sensor has its own rows)
       const got = await lookBack(this._hass, { ...when, rest: [this._room?.title, text].filter(Boolean).join(" "), ids: ids.filter((id) => may(id) && id !== watch), may, kinds: only.length ? only : null });
       if (turn !== this._turn || !this._d.open) return;
-      this._past = got; this._waiting = false; this._show(true);
+      const late = Object.entries(got.late || {}); this._past = got; this._waiting = false; this._late = late.length ? new Set(late.map(([k]) => k)) : null; this._show(true); this._busy();
+      // What was slow comes in under the rest when it is there: nothing above it moves. Past half a minute it is given up, and that is said.
+      const over = new Promise((ok) => { setTimeout(ok, 27000, null); });
+      for (const [k, p] of late) Promise.race([p, over]).then((r) => {
+        if (turn !== this._turn || !this._d.open) return;
+        this._late.delete(k); if (!r) this._failed = true;
+        const past = { ...this._past }; if (r) { past[k] = r.list; if (r.told.length) past.told = new Set(r.told); } past.activity = unrun(past.activity, past.run_); this._past = past;
+        this._show([k]); this._busy();
+      });
     }, when.said ? 120 : 260);
   }
+
+  // ---- what is still on its way ----
+  // The magnifier in the field turns into a small wheel while anything is still being asked for (it waits a moment
+  // first, so a quick answer shows none). Screen readers are told through aria-busy.
+  _busy() {
+    const on = !!(this._waiting || this._late?.size || this._looking || (this._asking && this._in.value && !this._shown.length)) && this._d.open;
+    this._box.classList.toggle("busy", on); this._rows.setAttribute("aria-busy", String(on));
+  }
+  // Rows that are not there yet, as grey shapes with a light passing over them. big: the first as large as a top hit;
+  // pic: with the shape of a recording's picture; late: under other results, where they show only if it takes a while; still: they were there already, and stay.
+  _bones(n, { big = false, pic = false, late = false, still = false } = {}) {
+    const b = el("div", `bones${late ? " late" : ""}${still ? " still" : ""}`), plate = (m, cls) => { const h = el("div", "hb"), g = el("div", "g"); h.append(el("i", "bh")); for (let i = 0; i < m; i++) { const r = el("div", `bone${cls}`), t = el("span", "tx"), a = el("i", "b1"), c = el("i", "b2"); a.style.width = `${[62, 44, 54, 38][i % 4]}%`; c.style.width = `${[36, 52, 30, 46][i % 4]}%`; t.append(a, c); r.append(el("i", "bi"), t); g.append(r); } b.append(h, g); };
+    b.setAttribute("aria-hidden", "true"); b.style.setProperty("--at", `${-(performance.now() % 1500)}ms`); // (the light goes on where it was when the rows are made anew at each letter)
+    if (big) plate(1, " big"); plate(big ? n - 1 : n, pic ? " pic" : "");
+    return b;
+  }
+  _unbone() { this._bone?.remove(); this._bone = null; }
 
   _show(more = false) {
     const { _hits: hits, _text: text, _when: when, _idle: idle, _kind: kind } = this, groups = new Map(), put = (k, t) => { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); };
@@ -209,6 +234,7 @@ class GlobalSearchPanel extends HTMLElement {
     const strict = (x) => { const n = ` ${norm([x.title, ...(x.words || []).map((w) => w[0])].join(" "))} `; return typed.every((w) => n.includes(` ${w}`) || (w.length > 2 && w.endsWith("s") && n.includes(` ${w.slice(0, -1)}`)) || (!!plural(w) && n.includes(` ${plural(w)}`))); };
     const pastOf = (k) => { const l = this._past?.[k] || []; return this._lead && k !== "activity" ? l.filter(strict) : l; }, past = ["event", "activity", "run_"].filter((k) => pastOf(k).length).sort((a, b) => (b === lead) - (a === lead));
     for (const k of past) groups.set(k, pastOf(k));
+    if (more) this._unbone();
     const add = (name, list, { all = null, back = false, top = false, most = 99 } = {}) => {
       const h = el("div", "h"), g = el("div", "g" + (top ? " top" : "")); h.append(el("h3", "", name)); g.setAttribute("role", "list");
       if (back) { const b = el("button", "back", "All Results"); b.addEventListener("click", () => { this._settle(); this._kind = null; this._sel = 0; this._list.scrollTop = 0; this._show(); }); h.append(b); }
@@ -226,13 +252,17 @@ class GlobalSearchPanel extends HTMLElement {
     };
     let inIt = null; const led = new Map(); // a room typed by name: { name, first }, for its own group; and the names of the groups a kind or a state leads with
     const some = (keys, lit = 3) => { for (const k of keys) { const list = groups.get(k); if (list?.length) add(k === "room" ? inIt.name : led.get(k) || NAMES[k], list, { all: k, most: led.has(k) ? (list.length > 6 ? 4 : 6) : k === "light" ? lit : k === "room" ? inIt.first : k === "control" ? 4 : 3 }); } }; // a short group that leads is shown whole
-    const say = (t) => { const n = el("div", "none", t); this._rows.append(n); this._none = n; }, aiRow = () => { if (!idle && !this._room && text.length > 2 && !this._waiting && hasRecordings(this._hass) && (kind === "event" || (!kind && (lead === "event" || !hits.length || past.includes("event"))))) this._rows.append(this._pictures(text)); };
-    if (more && !when.said && !kind && this._rows.childElementCount) { // the past, under what is already there: nothing moves
-      this._last?.(); some(past); aiRow(); if (this._shown.length) { this._none?.remove(); this._none = null; } else if (this._none) this._none.textContent = this._nothing(); this._tell(); return;
+    const say = (t) => { const n = el("div", "none", t); this._rows.append(n); this._none = n; }, aiRow = () => { if (!this._ai?.isConnected && !idle && !this._room && text.length > 2 && !this._waiting && hasRecordings(this._hass) && (kind === "event" || (!kind && (lead === "event" || !hits.length || past.includes("event"))))) this._rows.append((this._ai = this._pictures(text))); };
+    const soon = () => { if (!kind && (this._waiting || this._late?.size)) this._rows.append((this._bone = this._bones(2, { late: true, still: !this._waiting, pic: !!this._late?.has("event") && this._late.size === 1 }))); };
+    const missed = () => { if (this._failed && !this._late?.size && !this._waiting && !this._missN?.isConnected) this._rows.append((this._missN = el("div", "note", "Some of what happened could not be loaded."))); };
+    if (more && (!when.said || Array.isArray(more)) && !kind && this._rows.childElementCount) { // the past, under what is already there: nothing moves
+      this._last?.(); some(Array.isArray(more) ? past.filter((k) => more.includes(k)) : past); aiRow();
+      if (this._shown.length || this._line) { this._none?.remove(); this._none = null; soon(); } else if (this._late?.size || this._asking) this._rows.append((this._bone = this._bones(3, { still: true }))); else if (this._none) this._none.textContent = this._nothing(); else say(this._nothing());
+      missed(); this._tell(); return;
     }
-    empty(this._rows); this._shown = []; this._none = null; this._line = ""; this._note = this._restH = this._muteH = null; this._last = null; this._complete(null);
+    empty(this._rows); this._shown = []; this._none = this._bone = this._ai = this._missN = null; this._line = ""; this._note = this._restH = this._muteH = null; this._last = null; this._complete(null);
     if (idle) { if (hits.length) this._tiles(hits); else say("Lights, scenes, rooms, settings.\nOr what happened: “front door last night”."); return; }
-    if (when.said && this._waiting) return say("Looking back…"); // what happened comes first: wait for it, a moment
+    if (when.said && this._waiting) { this._rows.append((this._bone = this._bones(4, { big: true }))); this._say.textContent = "Looking back…"; return; } // what happened comes first: wait for it, a moment
     if (kind && groups.get(kind)?.length) {
       add(NAMES[kind], groups.get(kind), { back: true });
     } else {
@@ -251,8 +281,8 @@ class GlobalSearchPanel extends HTMLElement {
       some(when.said ? [...past, ...here] : [...here, ...past], lit.first ? Math.min(4, lit.first) : 3);
       if (this._note) { const hs = [...this._rows.querySelectorAll(".h h3")]; this._restH = (lead.rest && hs.find((x) => x.textContent === lead.rest)) || null; this._muteH = hs.find((x) => x.textContent === MUTE) || null; }
     }
-    if (!this._shown.length && !this._line) say(this._waiting ? "Searching…" : this._nothing());
-    aiRow(); this._select(this._sel || 0, false); if (!this._waiting) this._tell();
+    if (!this._shown.length && !this._line) { if (this._waiting || this._late?.size || this._asking) this._rows.append((this._bone = this._bones(3))); else say(this._nothing()); } else soon();
+    missed(); aiRow(); this._select(this._sel || 0, false); if (!this._waiting) this._tell();
   }
   // What else shows under a kind or a state has those words in its own name, and every word as a word.
   _named(t) { const x = this._marks.get(t), q = this._q; return !x || ((x.firm & q.all) === q.all && (x.own & q.named) === q.named); }
@@ -363,9 +393,10 @@ class GlobalSearchPanel extends HTMLElement {
       const r = this._row({ ...first, pic: null }, "", true, true), s = el("button", "shot"); s.setAttribute("aria-label", `Watch: ${first.title}`); s.append(el("span", "ic"), el("span", "play")); s.style.height = `${Math.round(Math.max(130, Math.min(230, this._list.clientHeight * 0.46)))}px`; s.addEventListener("click", () => this._open(r)); r.n.classList.add("under"); r.ic.remove(); this._shown.push(r); g.append(s, r.n); this._picture({ it: { ...first, pic: first.still || first.pic }, ic: s.firstChild, whole: true });
     } else put(first, true, true);
     if (about) { // what happened to it last: one line, its place kept from the start
-      const n = el("button", "lately"), say = (t) => { n.textContent = t; }; n.disabled = true; say(" "); g.append(n);
+      const n = el("button", "lately"), say = (t) => { n.textContent = t; }; n.disabled = true; say(" "); g.append(n); if (this._waiting || this._late?.has("activity")) { n.classList.add("wait"); n.style.setProperty("--at", `${-(performance.now() % 1500)}ms`); }
       const cam = first.kind === "area" ? norm(first.title) : null;
       this._last = () => {
+        n.classList.toggle("wait", !!this._late?.has("activity"));
         const p = this._past || {}, real = (p.activity || []).filter((x) => !/^(automation|script|scene)\./.test(x.entity)), a = real.find((x) => about.includes(x.entity)), e = cam && (p.event || []).find((x) => norm(x.words?.[0]?.[0]).startsWith(cam)), x = [a, e].filter(Boolean).sort((q, w) => w.t - q.t)[0] || real.find((x) => or.includes(x.entity)); // no door or motion: whatever else changed there
         const asked = about.length ? about : or; // said only of what was asked, and answered in full, for the whole week
         if (!x) return say(asked.length && asked.every((id) => p.told?.has(id)) ? "Nothing new in the last 7 days" : " ");
@@ -395,8 +426,8 @@ class GlobalSearchPanel extends HTMLElement {
     if (customElements.get("ha-icon")) { const i = document.createElement("ha-icon"); i.icon = "mdi:image-search"; ic.append(i); } else ic.textContent = "?";
     tx.append(el("span", "t whole", `Find “${text}” in camera pictures`), s); b.append(ic, tx); n.append(b); g.append(n);
     b.addEventListener("click", async () => {
-      b.disabled = true; s.textContent = "Looking at the pictures…";
-      try { const w = this._when, found = (await askPictures(this._hass, text)).filter((e) => (w.from == null || e.t >= w.from) && (w.to == null || e.t <= w.to)); if (said !== this._said) return; if (!found.length) { s.textContent = "Nothing like that in the pictures"; return; } this._past = { ...this._past, event: found }; this._settle(); this._kind = "event"; this._show(); this._list.scrollTop = 0; } catch (e) { s.textContent = e?.message || "It didn't work"; s.classList.add("bad"); b.disabled = false; }
+      b.disabled = true; s.textContent = "Looking at the pictures…"; this._looking = said; this._busy(); const wait = this._bones(3, { pic: true }); g.after(wait); ic.classList.add("wait"); wait.scrollIntoView?.({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      try { const w = this._when, found = (await askPictures(this._hass, text)).filter((e) => (w.from == null || e.t >= w.from) && (w.to == null || e.t <= w.to)); if (said !== this._said) return; if (!found.length) { s.textContent = "Nothing like that in the pictures"; return; } this._past = { ...this._past, event: found }; this._settle(); this._kind = "event"; this._show(); this._list.scrollTop = 0; } catch (e) { s.textContent = e?.message || "It didn't work"; s.classList.add("bad"); b.disabled = false; } finally { wait.remove(); ic.classList.remove("wait"); if (this._looking === said) this._looking = null; this._busy(); }
     });
     return g;
   }
@@ -414,11 +445,11 @@ class GlobalSearchPanel extends HTMLElement {
 
   // A recording's picture: behind Home Assistant's login, so its address is signed first.
   async _picture(r) {
-    const key = r.it.dir + r.it.pic, had = this._signed.get(key);
+    const key = r.it.dir + r.it.pic, had = this._signed.get(key), done = () => r.ic.classList.remove("wait"); r.ic.classList.add("wait"); r.ic.style.setProperty("--at", `${-(performance.now() % 1500)}ms`);
     if (!had || Date.now() - had.at > KEPT) this._signed.set(key, { at: Date.now(), url: this._hass.callWS({ type: "auth/sign_path", path: key, expires: 3600 }).then((x) => x.path).catch(() => { this._signed.delete(key); return null; }) });
-    const url = await this._signed.get(key)?.url; if (!url) return;
+    const url = await this._signed.get(key)?.url; if (!url) return done();
     // A tall doorbell picture is shown whole, on a soft copy of itself.
-    const i = el("img"); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.addEventListener("load", () => { const tall = r.whole && i.naturalHeight > i.naturalWidth; if (tall) { const b = i.cloneNode(); b.className = "soft"; empty(r.ic, b, i); i.className = "tall"; } else empty(r.ic, i); }, { once: true });
+    const i = el("img"); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.addEventListener("error", done, { once: true }); i.addEventListener("load", () => { done(); const tall = r.whole && i.naturalHeight > i.naturalWidth; if (tall) { const b = i.cloneNode(); b.className = "soft"; empty(r.ic, b, i); i.className = "tall"; } else empty(r.ic, i); }, { once: true });
     i.src = this._hass.hassUrl ? this._hass.hassUrl(url) : url; if (i.loading === "lazy") i.loading = "eager";
   }
 

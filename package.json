@@ -1,6 +1,6 @@
 {
   "name": "ha-global-search",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "One search bar for your Home Assistant dashboard: find anything and use it right there.",
   "license": "MIT",
   "private": true,

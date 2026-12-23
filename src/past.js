@@ -144,19 +144,31 @@ export async function recordings(hass, from, to) {
 }
 
 /**
- * Everything that fits, by kind: { event: [...], activity: [...], run_: [...], told }. ids: the things the words found.
+ * Everything that fits, by kind: { event: [...], activity: [...], run_: [...], told, late }. ids: the things the words found.
  * told: the things whose last 7 days are known in full, so "nothing new" can be said of them. Not after a time phrase
- * (then only that time was asked), not when the answer was late, failed or cut short, and not when `kinds` leaves activity out.
+ * (then only that time was asked), not when the answer failed or was cut short, and not when `kinds` leaves activity out.
+ * late: what has not answered within three seconds, by kind, as a promise of { list, told } (null: it failed). One slow
+ * answer does not hold up the others, and is not lost either.
  */
-const LATE = Symbol("late"), MOST = 60;
-const within3s = (p) => Promise.race([p.catch(() => LATE), new Promise((ok) => setTimeout(ok, 3000, LATE))]); // one slow answer must not hold up the others
-export async function lookBack(hass, when, now = Date.now()) {
+const LATE = Symbol("late"), MOST = 60, SOON = 3000;
+export async function lookBack(hass, when, now = Date.now(), soon = SOON) {
   const ids = (when.ids || []).filter(when.may || (() => true)), may = when.may || (() => true), want = (k) => !when.kinds || when.kinds.includes(k);
-  const from = when.from ?? now - 7 * DAY, to = when.to ?? now, within = (l) => l.filter((x) => x.t >= from && x.t <= to), find = (l) => (when.rest ? makeIndex(l, l[0]?.kind === "event" ? ALIKE : {})(when.rest, { limit: 200 }).sort((x, y) => y.t - x.t) : l), ok = (p) => within3s(p).then((l) => (l === LATE ? [] : l));
-  const [ev, got, rn] = await Promise.all([hasRecordings(hass) && want("event") ? ok(recordings(hass, from, to)).then(find) : [], want("activity") ? within3s(activity(hass, ids, from, when.to, MOST)) : LATE, want("run_") ? ok(runs(hass)).then((l) => within(l).filter((x) => !x.of || may(x.of))).then(find) : []]);
-  const act = got === LATE ? [] : got, ran = new Set(rn.map((r) => r.title)); // runs say more than "ran"
-  return { event: ev, activity: act.filter((a) => !(/^(automation|script)\./.test(a.entity) && ran.has(a.title))), run_: rn, told: new Set(got !== LATE && when.from == null && act.length < MOST ? ids : []) };
+  const from = when.from ?? now - 7 * DAY, to = when.to ?? now, within = (l) => l.filter((x) => x.t >= from && x.t <= to), find = (l) => (when.rest ? makeIndex(l, l[0]?.kind === "event" ? ALIKE : {})(when.rest, { limit: 200 }).sort((x, y) => y.t - x.t) : l);
+  const ask = {}, none = { list: [], told: [] };
+  if (hasRecordings(hass) && want("event")) ask.event = recordings(hass, from, to).then((l) => ({ list: find(l), told: [] }));
+  if (want("activity")) ask.activity = activity(hass, ids, from, when.to, MOST).then((l) => ({ list: l, told: when.from == null && l.length < MOST ? ids : [] }));
+  if (want("run_")) ask.run_ = runs(hass).then((l) => ({ list: find(within(l).filter((x) => !x.of || may(x.of))), told: [] }));
+  const late = {}, got = {};
+  await Promise.all(Object.entries(ask).map(async ([k, p]) => {
+    const safe = p.catch(() => null); let timer;
+    const r = await Promise.race([safe, new Promise((ok) => { timer = setTimeout(ok, soon, LATE); })]); clearTimeout(timer);
+    if (r === LATE) late[k] = safe; else got[k] = r || none;
+  }));
+  const g = (k) => (got[k] || none).list;
+  return { event: g("event"), activity: unrun(g("activity"), g("run_")), run_: g("run_"), told: new Set((got.activity || none).told), late };
 }
+/** Runs say more than "ran": what is told as a run is not told again as something that happened. */
+export const unrun = (activity, runs) => { const ran = new Set(runs.map((r) => r.title)); return activity.filter((a) => !(/^(automation|script)\./.test(a.entity) && ran.has(a.title))); };
 // With only a time ("last night"): the things worth telling.
 export const notable = (hass) => Object.values(hass.states).filter((s) => { const d = s.entity_id.split(".")[0], c = s.attributes.device_class; return ["lock", "person", "alarm_control_panel"].includes(d) || (d === "cover" && ["garage", "gate", "door"].includes(c)) || (d === "binary_sensor" && ["door", "garage_door", "moisture", "smoke", "gas", "carbon_monoxide"].includes(c)); }).map((s) => s.entity_id);
 

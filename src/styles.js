@@ -2,18 +2,22 @@ const FONT = "-apple-system, BlinkMacSystemFont, var(--ha-font-family-body, Robo
 export const BAR = `
   :host { display: block; }
   :host([hidden]) { display: none; }
-  .bar { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 17px; border-radius: 24px; font: 400 17px/1 ${FONT}; letter-spacing: -.01em;
-    color: var(--secondary-text-color); background: color-mix(in srgb, var(--primary-text-color) 11%, color-mix(in srgb, var(--primary-background-color, #fff) 92%, transparent)); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
-    box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--primary-text-color) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent); -webkit-tap-highlight-color: transparent; transition: transform .16s cubic-bezier(.3,1.4,.6,1), opacity .12s; }
-  .float .bar { box-shadow: 0 8px 28px rgba(0,0,0,.32), inset 0 0 0 .5px color-mix(in srgb, var(--primary-text-color) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent); }
+  .bar { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 0 20px 0 7px; border-radius: 24px; font: 400 17px/1.2 ${FONT}; letter-spacing: -.01em; color: var(--secondary-text-color);
+    background: linear-gradient(color-mix(in srgb, #fff 9%, transparent), transparent 60%), color-mix(in srgb, var(--primary-color) 5%, color-mix(in srgb, var(--card-background-color, #fff) 84%, transparent)); -webkit-backdrop-filter: blur(28px) saturate(1.9); backdrop-filter: blur(28px) saturate(1.9);
+    box-shadow: 0 1px 2px rgba(0,0,0,.06); -webkit-tap-highlight-color: transparent; transition: transform .16s cubic-bezier(.3,1.4,.6,1), opacity .12s; }
+  /* the edge: a hairline that takes the theme's colour at both ends */
+  .bar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(105deg, color-mix(in srgb, var(--primary-color) 60%, transparent), color-mix(in srgb, var(--primary-text-color) 12%, transparent) 38% 66%, color-mix(in srgb, var(--primary-color) 42%, transparent)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .float .bar { box-shadow: 0 10px 30px -6px color-mix(in srgb, var(--primary-color) 26%, rgba(0,0,0,.34)), 0 2px 6px rgba(0,0,0,.10); }
+  .bar i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--text-primary-color, #fff); background: linear-gradient(150deg, color-mix(in srgb, var(--primary-color) 78%, #fff), var(--primary-color)); }
+  .rtl .bar { padding: 0 7px 0 20px; }
   .bar:active { transform: scale(.975); }
   .bar.away { opacity: 0; }
   .bar:focus { outline: 2px solid var(--primary-color); outline-offset: 2px; } .bar:focus:not(:focus-visible) { outline: none; } /* (a browser that does not know :focus-visible drops the second rule, and keeps the outline) */
   svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-  .bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+  .bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .28s, transform .28s; } .bar span.out { opacity: 0; transform: translateY(-7px); } .bar span.in { opacity: 0; transform: translateY(7px); transition: none; }
+  @media (prefers-reduced-motion: reduce) { .bar, .bar span { transition: none; } }
   /* a browser that cannot mix colours (iOS 15, old tablets): plain ones */
-  @supports not (color: color-mix(in srgb, red 50%, blue)) { .bar { background: var(--secondary-background-color, #e5e5e5); box-shadow: inset 0 0 0 .5px rgba(127,127,127,.5); } .float .bar { box-shadow: 0 8px 28px rgba(0,0,0,.32), inset 0 0 0 .5px rgba(127,127,127,.5); } }
+  @supports not (color: color-mix(in srgb, red 50%, blue)) { .bar { background: var(--card-background-color, #fff); box-shadow: inset 0 0 0 1px rgba(127,127,127,.35); } .bar::before { display: none; } .bar i { background: var(--primary-color); } .float .bar { box-shadow: 0 8px 28px rgba(0,0,0,.3), inset 0 0 0 1px rgba(127,127,127,.35); } }
 `;
 export const PANEL = `
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -79,7 +83,18 @@ export const PANEL = `
   .in { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px calc(var(--gs-r) + 16px) calc(var(--gs-low, 0px) + 10px) calc(var(--gs-l) + 16px); }
   .box, .close { background: color-mix(in srgb, var(--primary-text-color) 13%, transparent); box-shadow: var(--edge), 0 8px 30px rgba(0,0,0,.22); }
   .box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 5px 0 16px; border-radius: 25px; }
-  .box > svg { width: 21px; height: 21px; fill: var(--secondary-text-color); flex: none; }
+  .lens { flex: none; display: grid; place-items: center; width: 21px; height: 21px; } .lens > * { grid-area: 1 / 1; } .lens svg { width: 100%; height: 100%; fill: var(--secondary-text-color); transition: opacity .2s; }
+  .lens i { width: 82%; height: 82%; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--primary-text-color) 18%, transparent); border-top-color: var(--primary-text-color); opacity: 0; transition: opacity .2s; }
+  .busy .lens i { opacity: .8; animation: turn .8s linear infinite; } .busy .lens > * { transition-delay: .4s; } .busy .lens svg { opacity: 0; } /* (only when it takes a moment) */
+  @keyframes turn { to { transform: rotate(1turn); } }
+  /* what is still on its way: grey shapes, and a light passing over them */
+  .bones { animation: show .25s .28s both; } .bones.late { animation-delay: .7s; } .bones.still { animation: none; } @keyframes show { from { opacity: 0; } }
+  .hb { padding: 21px 4px 10px; } .bone { display: flex; align-items: center; position: relative; min-height: 60px; padding: 0 14px; gap: 12px; } .bone + .bone::before { content: ""; position: absolute; top: 0; left: 66px; right: 0; height: .5px; background: var(--line); } .bone.pic + .bone.pic::before { left: 102px; } .rtl .bone + .bone::before { left: 0; right: 66px; } .bone .tx { flex: 1; gap: 8px; } .bone.big { min-height: 84px; gap: 14px; } .bone.pic { min-height: 66px; }
+  .bones i { display: block; border-radius: 6px; } .bh { width: 92px; height: 15px; } .b1 { height: 14px; } .b2 { height: 11px; opacity: .7; } .bi { flex: none; width: 40px; height: 40px; border-radius: 10px !important; } .big .bi { width: 56px; height: 56px; border-radius: 14px !important; } .pic .bi { width: 76px; height: 46px; border-radius: 9px !important; } .big .b1 { height: 18px; }
+  .bones i, .ic.wait, .lately.wait::before { background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--primary-text-color) 13%, transparent) 50%, transparent 70%) 0 0 / 250% 100% color-mix(in srgb, var(--primary-text-color) 11%, transparent); animation: shine 1.5s linear var(--at, 0ms) infinite; }
+  @keyframes shine { from { background-position: 160% 0; } to { background-position: -80% 0; } }
+  .lately.wait::before { content: ""; display: block; width: 46%; height: 11px; margin-top: 3px; border-radius: 6px; } .lately.wait { font-size: 0; }
+  .ic.wait > * { opacity: .35; } .ic img { animation: show .25s both; }
   .f { flex: 1; min-width: 0; height: 100%; position: relative; }
   input[type=text], .ghost { all: unset; position: absolute; top: 0; left: 0; width: 100%; height: 100%; font: inherit; font-size: 18px; letter-spacing: -.01em; line-height: 50px; white-space: pre; overflow: hidden; } input::placeholder { color: var(--secondary-text-color); }
   .ghost { color: var(--secondary-text-color); opacity: .7; pointer-events: none; } .ghost i { visibility: hidden; font-style: normal; }
@@ -91,14 +106,16 @@ export const PANEL = `
   @media (min-width: 700px) and (min-height: 500px) {
     .glass { top: 0; bottom: 0; background: rgba(0,0,0,.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .sheet { left: 50%; right: auto; top: 12vh; width: 680px; height: auto; max-height: 76vh; margin-left: -340px; border-radius: 28px; background: color-mix(in srgb, var(--card-background-color, #fff) 93%, transparent); -webkit-backdrop-filter: blur(50px) saturate(1.8); backdrop-filter: blur(50px) saturate(1.8); box-shadow: 0 30px 90px rgba(0,0,0,.45), var(--edge); overflow: hidden; }
-    .in { order: -1; padding: 0; } .box { height: 66px; border-radius: 0; background: none; box-shadow: none; padding: 0 14px 0 22px; } .box > svg { width: 25px; height: 25px; } input[type=text], .ghost { font-size: 24px; line-height: 66px; } .close { display: none; } .list { padding: 0 16px 16px; border-top: .5px solid var(--line); } .grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .in { order: -1; padding: 0; } .box { height: 66px; border-radius: 0; background: none; box-shadow: none; padding: 0 14px 0 22px; } .lens { width: 25px; height: 25px; } input[type=text], .ghost { font-size: 24px; line-height: 66px; } .close { display: none; } .list { padding: 0 16px 16px; border-top: .5px solid var(--line); } .grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   }
-  @media (prefers-reduced-motion: reduce) { .glass, .sheet { animation: none; } .tg::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .glass, .sheet, .ic img { animation: none; } .tg::after { transition: none; }
+    .bones i, .ic.wait, .lately.wait::before { background: color-mix(in srgb, var(--primary-text-color) 14%, transparent); animation: breathe 2.4s ease-in-out infinite; } .busy .lens i { animation: breathe 1.6s ease-in-out infinite; } @keyframes breathe { 50% { opacity: .4; } } }
   /* a browser that cannot mix colours (iOS 15, old tablets): plain ones, so plates, switches and icons can still be seen */
   @supports not (color: color-mix(in srgb, red 50%, blue)) {
     dialog { --line: rgba(127,127,127,.25); --plate: rgba(127,127,127,.14); --edge: inset 0 0 0 .5px rgba(127,127,127,.4); }
     .glass { background: var(--primary-background-color, #fff); } .row.sel { background: rgba(127,127,127,.2); }
     .ic { background: var(--c); } .ic.off { background: rgba(127,127,127,.3); color: var(--primary-text-color); } .shot .ic { background: none; } .pic .ic { background: var(--plate); }
+    .bones i, .ic.wait, .lately.wait::before { background: linear-gradient(100deg, transparent 30%, rgba(127,127,127,.2) 50%, transparent 70%) 0 0 / 250% 100% rgba(127,127,127,.2); } .lens i { border-color: rgba(127,127,127,.35); border-top-color: var(--primary-text-color); }
     .t { color: var(--primary-text-color); } .more { border-color: rgba(127,127,127,.7); } .x svg { background: #8e8e93; }
     .tg { background: #8e8e93; } .tg.ask { box-shadow: 0 0 0 3px rgba(255,59,48,.35); } .go, .box, .close, .room { background: rgba(127,127,127,.24); } .go.ask, .go.bad { background: #ff3b30; } .go.done { background: #34c759; }
     .dim input::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--primary-text-color) var(--v, 0%), rgba(127,127,127,.35) var(--v, 0%)); } .dim input::-moz-range-track { background: rgba(127,127,127,.35); }
@@ -113,6 +130,7 @@ export const PANEL = `
   @media (min-width: 700px) and (min-height: 500px) { .rtl .box { padding: 0 22px 0 14px; } }
   /* Windows high contrast: a switch, the picked row and the dimmer are more than a background */
   @media (forced-colors: active) {
+    .bones i, .lately.wait::before { outline: 1px solid GrayText; outline-offset: -1px; }
     .tg, .tg:focus:not(:focus-visible) { outline: 1px solid ButtonText; } .tg:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; } /* (the outline is all there is of a switch that is off: it stays after a click) */
     .tg[aria-checked=true] { background: Highlight; forced-color-adjust: none; } .tg::after { background: ButtonText; forced-color-adjust: none; } .tg[aria-checked=true]::after { background: HighlightText; } .row.sel { outline: 2px solid Highlight; outline-offset: -2px; }
     .dim input { forced-color-adjust: none; } .dim input::-webkit-slider-runnable-track { background: linear-gradient(90deg, Highlight var(--v, 0%), GrayText var(--v, 0%)); } .dim input::-webkit-slider-thumb { background: ButtonText; box-shadow: 0 0 0 2px Canvas; }

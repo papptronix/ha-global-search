@@ -24,6 +24,7 @@ Assistant.
 - 🎬 **Camera events too.** Recordings show up beside everything else, with [Best Nest Camera](https://github.com/papptronix/ha-best-nest-camera).
 - ⚙️ **The rest of Home Assistant.** Automations and dashboard pages, and for administrators integrations, devices, settings and runs.
 - ⌨️ **Forgives a slip.** `kichen` finds the kitchen, and what you use most comes first.
+- ⏳ **Shows what's still coming.** Results appear at once. While history or recordings load, a small wheel turns in the search field and grey rows hold their place.
 - 🛑 **Careful.** Unlocking, a garage door or a valve asks before it does anything.
 - ⚡ **Nothing to set up.** One card. It already knows your home.
 - 🔒 **Private.** It runs in your browser and talks only to your Home Assistant.

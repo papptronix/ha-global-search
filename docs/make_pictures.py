@@ -1,11 +1,12 @@
 """The pictures in the README: the built card on a made-up home. Run after a build: python docs/make_pictures.py
-(needs playwright and a Mac's Didot for the heading). With a folder as argument it only saves the single screens there."""
+(needs playwright). With a folder as argument it only saves the single screens there."""
 import base64
 import datetime
 import subprocess
 import sys
 from pathlib import Path
 
+from phones import fan
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).parent
@@ -69,9 +70,11 @@ SCREENS = [("room", "", "kitchen", None), ("question", "", "what is on", None), 
            ("today", "light", "today", None), ("integration", "light", "hue", None), ("garage", "light", "garage door", "Open")]
 
 
-def screens(b, out, size=(402, 760)):
+def screens(b, out, size=(402, 760), only=None):
     made = {}
     for name, query, text, press in SCREENS:
+        if only and name not in only:
+            continue
         ctx = b.new_context(viewport={"width": size[0], "height": size[1]}, has_touch=True, is_mobile=True, device_scale_factor=2)
         pg = ctx.new_page()
         pg.clock.install(time=NOW)
@@ -99,29 +102,24 @@ def main():
             made = screens(b, out)
             if not out:
                 compose(b, made)
+                tall = screens(b, None, (390, 790), ("question", "room", "door"))
+                fan(b, [tall["question"], tall["room"], tall["door"]], HERE / "screens.png")
             b.close()
     finally:
         server.kill()
 
 
 CSS = """*{margin:0;box-sizing:border-box}body{width:1280px;font-family:-apple-system,'SF Pro Display',Inter,sans-serif}
-.hero{position:relative;width:1280px;height:880px;overflow:hidden;color:#f3ead2;background:radial-gradient(1000px 640px at 50% 46%,#1b1d2b 0,#0b0b10 62%,#050506 100%)}
-h1{font-family:Didot,'Bodoni 72',serif;font-weight:400;font-size:62px;letter-spacing:1px;text-align:center;padding-top:44px;background:linear-gradient(#f9ebb8,#d8ad48 55%,#a8781f);-webkit-background-clip:text;color:transparent;line-height:1.2}
-.row{display:flex;justify-content:center;gap:44px;margin-top:38px}.row figure{width:356px}.row img{display:block;width:356px;border-radius:34px;box-shadow:0 0 0 1px #ffffff24,0 24px 60px #000a}
-figcaption{text-align:center;color:#cfc6ad;font-size:21px;letter-spacing:.2px;margin-top:20px}
 .more{width:1280px;display:flex;justify-content:center;gap:44px;padding:8px 0 16px}.more figure{width:356px}.more img{display:block;width:356px;border-radius:34px;box-shadow:0 0 0 1px #8b8f9866}.more figcaption{color:#8b8f98}"""
 
 
 def compose(b, made):
     tag = lambda name: f'<img src="data:image/png;base64,{base64.b64encode(made[name]).decode()}">'
     pg = b.new_page(viewport={"width": 1280, "height": 880}, device_scale_factor=1.5)
-    pg.set_content(f"""<style>{CSS}</style><div class="hero"><h1>Find anything in your home.</h1><div class="row">
-      <figure>{tag("room")}<figcaption>A room</figcaption></figure><figure>{tag("question")}<figcaption>A question</figcaption></figure><figure>{tag("door")}<figcaption>A door, and who used it</figcaption></figure></div></div>
-      <div class="more"><figure>{tag("today")}<figcaption>What happened today</figcaption></figure><figure>{tag("integration")}<figcaption>An integration, its devices and lights</figcaption></figure><figure>{tag("garage")}<figcaption>A way into the house asks first</figcaption></figure></div>""")
-    pg.locator(".hero").screenshot(path=str(HERE / "hero.png"))
+    pg.set_content(f"""<style>{CSS}</style><div class="more"><figure>{tag("today")}<figcaption>What happened today</figcaption></figure><figure>{tag("integration")}<figcaption>An integration, its devices and lights</figcaption></figure><figure>{tag("garage")}<figcaption>A way into the house asks first</figcaption></figure></div>""")
     pg.locator(".more").screenshot(path=str(HERE / "more.png"), omit_background=True)
     pg.close()
-    print("made", HERE / "hero.png", HERE / "more.png")
+    print("made", HERE / "more.png")
 
 
 if __name__ == "__main__":

@@ -1,49 +1,56 @@
-<p align="center"><img src="docs/brand/logo@2x.png" alt="Global Search" width="470"></p>
+<img src="docs/brand/logo@2x.png" alt="Global Search" width="420">
 
-<h3 align="center">One search bar for your Home Assistant dashboard.</h3>
+[![Release](https://img.shields.io/github/v/release/papptronix/ha-global-search?color=c8922a&label=release)](https://github.com/papptronix/ha-global-search/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/papptronix/ha-global-search/total?color=c8922a)](https://github.com/papptronix/ha-global-search/releases)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.2%2B-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS default list](https://img.shields.io/github/pulls/detail/state/hacs/default/17093?label=HACS%20default%20list&logo=homeassistantcommunitystore&logoColor=white)](https://github.com/hacs/default/pull/17093)
+[![License: MIT](https://img.shields.io/github/license/papptronix/ha-global-search?color=c8922a)](LICENSE)
 
-<p align="center">
-  <a href="https://github.com/papptronix/ha-global-search/releases/latest"><img src="https://img.shields.io/github/v/release/papptronix/ha-global-search?color=c8922a&label=release" alt="Release"></a>
-  <a href="https://github.com/papptronix/ha-global-search/releases"><img src="https://img.shields.io/github/downloads/papptronix/ha-global-search/total?color=c8922a" alt="Downloads"></a>
-  <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-2026.2%2B-41BDF5?logo=homeassistant&logoColor=white" alt="Home Assistant 2026.2 or later"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/papptronix/ha-global-search?color=c8922a" alt="MIT license"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/papptronix/ha-global-search/actions/workflows/tests.yml"><img src="https://github.com/papptronix/ha-global-search/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <a href="https://github.com/papptronix/ha-global-search/actions/workflows/hacs.yml"><img src="https://github.com/papptronix/ha-global-search/actions/workflows/hacs.yml/badge.svg" alt="HACS validation"></a>
-  <a href="https://github.com/papptronix/ha-global-search/actions/workflows/codeql.yml"><img src="https://github.com/papptronix/ha-global-search/actions/workflows/codeql.yml/badge.svg" alt="CodeQL security scan"></a>
-</p>
+[![Tests](https://github.com/papptronix/ha-global-search/actions/workflows/tests.yml/badge.svg)](https://github.com/papptronix/ha-global-search/actions/workflows/tests.yml)
+[![HACS validation](https://github.com/papptronix/ha-global-search/actions/workflows/hacs.yml/badge.svg)](https://github.com/papptronix/ha-global-search/actions/workflows/hacs.yml)
+[![CodeQL](https://github.com/papptronix/ha-global-search/actions/workflows/codeql.yml/badge.svg)](https://github.com/papptronix/ha-global-search/actions/workflows/codeql.yml)
 
-<p align="center"><img src="docs/hero.png" alt="Find anything in your home. Three phone screens: the search “kitchen” shows the room with its lights and a dimmer, “what is on” lists the lights that are on, “front door” shows the lock and who used it" width="880"></p>
+**One search bar for your whole home.** Type a few letters and the thing is there, ready to use, like Spotlight for Home
+Assistant.
 
-Type a few letters and the thing is there, ready to use: a light with its switch and dimmer, a room with everything
-in it, a door with who used it last.
+<p align="center"><img src="docs/screens.png" alt="Global Search on three phones: “what is on” lists the lights that are on, “kitchen” shows the room with its lights and a dimmer, and “front door” shows the lock and who used it" width="800"></p>
 
-- 💡 **Use it in place:** lights, switches, scenes, scripts, locks, covers and players work right in the list
-- 🛋️ **Rooms:** a room's lights as one, each light, then the rest of the room
-- ❓ **Questions:** `what is on`, `doors open`, `anything unlocked`, `offline`
-- 🕘 **What happened:** `front door last night`, `garage yesterday`, and who did it
-- ⚙️ **Everything else:** automations and, for administrators, integrations, devices, settings pages and runs
-- 🔒 **Careful:** unlocking, a garage door or a valve asks before it does anything
+## Why Global Search
 
-One card, nothing else to install. It runs in your browser and talks only to your Home Assistant.
+- 💡 **Use it right there.** Lights, switches, scenes, scripts, locks, covers and players work in the list. No page to open first.
+- 🛋️ **Whole rooms.** Type `kitchen` for its lights as one, each light, then everything else in the room.
+- ❓ **Ask it.** `what is on`, `doors open`, `anything unlocked`, `offline`.
+- 🕘 **What happened, and who did it.** `front door last night`, `garage yesterday`.
+- 🎬 **Camera events too.** Recordings show up beside everything else, with [Best Nest Camera](https://github.com/papptronix/ha-best-nest-camera).
+- ⚙️ **The rest of Home Assistant.** Automations and dashboard pages, and for administrators integrations, devices, settings and runs.
+- ⌨️ **Forgives a slip.** `kichen` finds the kitchen, and what you use most comes first.
+- 🛑 **Careful.** Unlocking, a garage door or a valve asks before it does anything.
+- ⚡ **Nothing to set up.** One card. It already knows your home.
+- 🔒 **Private.** It runs in your browser and talks only to your Home Assistant.
 
-<p align="center"><img src="docs/more.png" alt="Three more screens: “today” shows a camera recording (these come from Best Nest Camera), other recordings and who used the front door; “hue” shows the integration, its device and its lights; “garage door” asks “Open?” before it opens" width="880"></p>
+<p align="center"><img src="docs/more.png" alt="Three more screens: “today” shows a camera recording (these come from Best Nest Camera), other recordings and who used the front door; “hue” shows the integration, its device and its lights; “garage door” asks “Open?” before it opens" width="800"></p>
 
 <p align="center"><sub>The camera recordings in “What happened today” come from <a href="https://github.com/papptronix/ha-best-nest-camera">Best Nest Camera</a>. Everything else is Global Search alone.</sub></p>
 
-## Install
+## How it works
 
-[![Open Global Search in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=papptronix&repository=ha-global-search&category=plugin)
+The card reads what you type as a room, a kind of thing ("lights"), a state ("on", "open", "offline"), a time ("last
+night") or a name, and shows the likeliest answer first. Names, rooms and states are already in your browser, so they
+appear as you type. History, runs and recordings are asked from your Home Assistant when they fit what you typed.
 
-1. Press the button and download **Global Search**. Or in HACS (Settings → Marketplace in Home Assistant 2026.11 and
-   later), open **Custom repositories** and add `papptronix/ha-global-search` as a **Dashboard**.
-2. Reload the page, then add the **Global Search** card to a dashboard.
+## Install (about 2 minutes)
 
-It is at its best in a view's footer, where it stays at the bottom of the screen while you scroll: in a sections view
-press **Add footer**, pick Global Search and turn on **Raised**.
+1. **Get it.** [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=papptronix&repository=ha-global-search&category=plugin)
+   then **Download**. By hand: open HACS (Settings → Marketplace in Home Assistant 2026.11 and later), ⋮ → **Custom
+   repositories**, add `papptronix/ha-global-search` as a **Dashboard**, then find **Global Search** in the list.
+2. **Reload the page**, so your browser loads the card.
+3. **Add the card.** Edit a dashboard → **Add card** → **Global Search**.
+4. **Better: in the footer.** There it stays at the bottom of the screen while you scroll. In a sections view press **Add
+   footer**, pick Global Search and turn on **Raised**.
 
-## What to type
+---
+
+## Using it
 
 | Type | Get |
 |---|---|
@@ -57,11 +64,9 @@ press **Add footer**, pick Global Search and turn on **Raised**.
 Tap a row to open it, or use its switch or button without leaving the search. With a keyboard: the arrows, Enter, and
 Tab to finish a word.
 
-<details>
-<summary><b>Options</b></summary>
-<br>
+## Options
 
-All but `pages` are in the card's editor.
+None are needed. All but `pages` are in the card's editor.
 
 | Option | What it does |
 |---|---|
@@ -87,11 +92,7 @@ pages:
   media_player.tv: /dashboard-home/tv
 ```
 
-</details>
-
-<details>
-<summary><b>Good to know</b></summary>
-<br>
+## Good to know
 
 - **What asks first:** unlocking, garage doors, gates, valves, covers that don't say what kind they are, starting a
   vacuum, running an automation by hand, buttons that restart, reset or delete, and scripts that restart or delete.
@@ -119,23 +120,26 @@ pages:
 - Without HACS: copy `dist/ha-global-search.js` to `/config/www/` and add `/local/ha-global-search.js` as a JavaScript
   module resource.
 
-</details>
+## Privacy
 
-<details>
-<summary><b>Development</b></summary>
-<br>
+Everything happens in your browser, with your own Home Assistant. Nothing is sent anywhere else.
+
+## Development
 
 `npm ci`, then `npm test` for the search itself, `npm run demo` for the card on a made-up home, and
-`npm run build && pytest test_browser` for the browser tests (`pip install pytest playwright`, then
+`npm run build && pytest test_browser` for the browser tests (`pip install pytest playwright pillow`, then
 `playwright install chromium webkit`). Commit `dist` with your change.
-
-</details>
 
 ## Help
 
 [Open an issue](https://github.com/papptronix/ha-global-search/issues). A picture of a search shows the names in your
-home, so only attach one if you're comfortable with everyone seeing it.
+home, so only attach one if you're comfortable with everyone seeing it. Found a security problem? See
+[SECURITY.md](SECURITY.md).
 
-Found a security problem? See [SECURITY.md](SECURITY.md).
+## Credits
 
-MIT License. Icons are [Material Design Icons](https://pictogrammers.com).
+Icons are [Material Design Icons](https://pictogrammers.com).
+
+## Licence
+
+MIT

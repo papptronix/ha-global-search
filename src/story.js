@@ -9,7 +9,7 @@ const DANGER = { moisture: ["Water", "mdi:water-alert"], smoke: ["Smoke", "mdi:s
 const MOVES = ["motion", "occupancy", "presence", "moving"], REST = ["off", "locked", "closed", "docked", "idle", "standby", "paused"], AGAIN = 60 * 60, TOGETHER = 90, MAIN = ["media_player", "camera", "climate", "cover", "lock", "fan", "vacuum", "humidifier", "alarm_control_panel"];
 const PLAIN = /^(door|doors|lock|gate|window|garage|side|front|back|rear|main|sensor|motion|lights?|lamp)$/i;
 
-/** A name as it stands in a sentence: "Garage Side Door Door" -> "Garage side door"; cut: words at its end that the event says already. */
+/** A name as it stands in a sentence: "Cellar Door Door" -> "Cellar door"; cut: words at its end that the event says already. */
 export function called(name, cut = null) {
   let w = String(name || "").trim().split(/\s+/).filter((x, i, l) => !i || x.toLowerCase() !== l[i - 1].toLowerCase());
   if (cut) while (w.length > 1 && cut.test(w[w.length - 1])) w.pop();

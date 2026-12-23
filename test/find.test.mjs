@@ -263,7 +263,7 @@ const tale = (things, rows, more = {}) => {
 const titles = (l) => l.map((x) => x.title);
 
 test("names in a sentence: said once, without what the event says already", () => {
-  assert.equal(called("Garage Side Door Door"), "Garage side door"); assert.equal(called("Front Door Lock", /^lock$/i), "Front door"); assert.equal(called("Lock", /^lock$/i), "Lock"); assert.equal(called("Family Room TV"), "Family Room TV");
+  assert.equal(called("Cellar Door Door"), "Cellar door"); assert.equal(called("Front Door Lock", /^lock$/i), "Front door"); assert.equal(called("Lock", /^lock$/i), "Lock"); assert.equal(called("Den TV"), "Den TV");
 });
 
 test("a state written again after a restart or a lost signal is no event", () => {
@@ -287,13 +287,13 @@ test("a beginning and its end are one event", () => {
 });
 
 test("one door that Home Assistant knows twice is told once", () => {
-  const home = [["lock.side", "Garage side door lock"], ["binary_sensor.side", "Garage side door lock door", { device_class: "lock" }], ["cover.g", "Garage door", { device_class: "garage" }], ["binary_sensor.g", "Garage Door Door", { device_class: "garage_door" }]];
-  assert.deepEqual(titles(tale(home, [[0, "lock.side", "unlocked"], [0.05, "binary_sensor.side", "on"], [2, "lock.side", "locked"], [2.1, "binary_sensor.side", "off"], [10, "binary_sensor.g", "on"], [10.1, "cover.g", "open"], [20, "cover.g", "closed"], [20.1, "binary_sensor.g", "off"]])), ["Garage door was open for 10 min", "Garage side door unlocked, then locked"]);
+  const home = [["lock.side", "Cellar door lock"], ["binary_sensor.side", "Cellar door lock door", { device_class: "lock" }], ["cover.g", "Barn door", { device_class: "garage" }], ["binary_sensor.g", "Barn Door Door", { device_class: "garage_door" }]];
+  assert.deepEqual(titles(tale(home, [[0, "lock.side", "unlocked"], [0.05, "binary_sensor.side", "on"], [2, "lock.side", "locked"], [2.1, "binary_sensor.side", "off"], [10, "binary_sensor.g", "on"], [10.1, "cover.g", "open"], [20, "cover.g", "closed"], [20.1, "binary_sensor.g", "off"]])), ["Barn door was open for 10 min", "Cellar door unlocked, then locked"]);
 });
 
 test("the last thing told of a door is how it is, whatever came before and however quickly", () => {
   let seed = 7; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
-  const home = [["lock.side", "Side door lock"], ["binary_sensor.side", "Side door lock door", { device_class: "lock" }], ["cover.g", "Garage door", { device_class: "garage" }]];
+  const home = [["lock.side", "Cellar door lock"], ["binary_sensor.side", "Cellar door lock door", { device_class: "lock" }], ["cover.g", "Garage door", { device_class: "garage" }]];
   for (let k = 0; k < 3000; k++) {
     let m = 0, locked = true, shut = true; const rows = [[-1, "lock.side", "locked"], [-1, "binary_sensor.side", "off"], [-1, "cover.g", "closed"]], both = k % 2;
     for (let i = 0; i < 3 + rnd(8); i++) {
@@ -301,7 +301,7 @@ test("the last thing told of a door is how it is, whatever came before and howev
       if (rnd(4) === 0) { for (const [e, s] of [["lock.side", locked ? "locked" : "unlocked"], ["binary_sensor.side", locked ? "off" : "on"], ["cover.g", shut ? "closed" : "open"]]) { rows.push([m, e, "unavailable"], [m + 0.01, e, s]); } } // a restart
       else if (rnd(2)) { locked = !locked; rows.push([m, "lock.side", locked ? "locked" : "unlocked"]); if (both) rows.push([m + 0.01, "binary_sensor.side", locked ? "off" : "on"]); } else { shut = !shut; rows.push([m, "cover.g", shut ? "closing" : "opening"], [m + 0.01, "cover.g", shut ? "closed" : "open"]); }
     }
-    const l = tale(home, both ? rows : rows.filter((r) => r[1] !== "binary_sensor.side")), side = l.find((x) => /^Side/.test(x.title)), garage = l.find((x) => /^Garage/.test(x.title));
+    const l = tale(home, both ? rows : rows.filter((r) => r[1] !== "binary_sensor.side")), side = l.find((x) => /^Cellar/.test(x.title)), garage = l.find((x) => /^Garage/.test(x.title));
     if (side) assert.equal(/ locked$/.test(side.title), locked, `${k}: ${side.title}`); else assert.ok(locked);
     if (garage) assert.equal(!/ opened$/.test(garage.title), shut, `${k}: ${garage.title}`); else assert.ok(shut);
   }

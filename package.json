@@ -1,0 +1,16 @@
+{
+  "name": "ha-global-search",
+  "version": "0.2.0",
+  "description": "One search bar for your Home Assistant dashboard: find anything and use it right there.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "demo": "node build.mjs && node demo/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

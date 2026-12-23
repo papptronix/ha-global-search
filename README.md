@@ -1,4 +1,4 @@
-<img src="docs/brand/logo@2x.png" alt="Global Search" width="420">
+<img src="docs/banner.png" alt="Global Search" width="100%">
 
 [![Release](https://img.shields.io/github/v/release/papptronix/ha-global-search?color=c8922a&label=release)](https://github.com/papptronix/ha-global-search/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/papptronix/ha-global-search/total?color=c8922a)](https://github.com/papptronix/ha-global-search/releases)

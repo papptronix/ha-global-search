@@ -211,7 +211,7 @@ def test_something_to_use_comes_before_something_to_read(page):
     pg.evaluate("""() => { const h = demo.hass(); h.states['calendar.sprinklers'] = { entity_id: 'calendar.sprinklers', state: 'off', attributes: { friendly_name: 'Sprinklers' } }; h.states['valve.back'] = { entity_id: 'valve.back', state: 'closed', attributes: { friendly_name: 'Lawn Sprinklers Zone 1' } }; }""")
     ask(pg, "sprink")
     big = pg.locator(".row.big").inner_text()
-    assert "bed zone" in big and "Valve" in big and "Open" in big
+    assert "Zone 1" in big and "Valve" in big and "Open" in big
     assert "Sprinklers" in pg.locator(".rows").inner_text()
 
 

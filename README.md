@@ -13,7 +13,7 @@
 **One search bar for your whole home.** Type a few letters and the thing is there, ready to use, like Spotlight for Home
 Assistant.
 
-<p align="center"><img src="docs/screens.png" alt="Global Search on three phones: “what is on” lists the lights that are on, “kitchen” shows the room with its lights and a dimmer, and “front door” shows the lock and who used it" width="800"></p>
+<p align="center"><img src="docs/hero.gif" alt="Global Search in use: “kitchen” is typed letter by letter and the room appears with its lights, which are switched off right there; then “what is on” lists what is on, and “front door today” shows who used the door and when" width="800"></p>
 
 ## Why Global Search
 
@@ -28,6 +28,8 @@ Assistant.
 - 🛑 **Careful.** Unlocking, a garage door or a valve asks before it does anything.
 - ⚡ **Nothing to set up.** One card. It already knows your home.
 - 🔒 **Private.** It runs in your browser and talks only to your Home Assistant.
+
+<p align="center"><img src="docs/screens.png" alt="Global Search on three phones: “what is on” lists the lights that are on, “kitchen” shows the room with its lights and a dimmer, and “front door” shows the lock and who used it" width="800"></p>
 
 <p align="center"><img src="docs/more.png" alt="Three more screens: “today” shows a camera recording (these come from Best Nest Camera), other recordings and who used the front door; “hue” shows the integration, its device and its lights; “garage door” asks “Open?” before it opens" width="800"></p>
 

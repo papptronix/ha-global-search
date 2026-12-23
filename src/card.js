@@ -41,17 +41,34 @@ class GlobalSearchCard extends HTMLElement {
   // carries the search on: the one with the same options, so a second search bar on the page cannot take it over
   // with other ones (what asks first). No card like it any more: the search closes (disconnectedCallback).
   set hass(h) { const first = !this._hass; this._hass = h; if (first && this.isConnected) this._examples(); const p = current(); if (p && this.isConnected && (p._host === this || (!p._host?.isConnected && JSON.stringify(p._config) === JSON.stringify(this._config)))) { p._host = this; p.hass = h; } }
-  connectedCallback() { this.shadowRoot?.querySelector(".w").classList.toggle("rtl", getComputedStyle(this).direction === "rtl"); if (this._hass) this._examples(); }
+  connectedCallback() {
+    this.shadowRoot?.querySelector(".w").classList.toggle("rtl", getComputedStyle(this).direction === "rtl");
+    this._place(); addEventListener("resize", this._placed ||= () => this._place());
+    if (typeof ResizeObserver === "function") { this._ro = new ResizeObserver(this._placed); this._ro.observe(this); } // it unfolds, or the page learns of the strip a moment later
+    if (this._hass) this._examples();
+  }
+  // A folded iPhone Duo has its clock at the side of the screen, and Home Assistant keeps the strip under it empty.
+  // There the bar of a dashboard's footer is a round button in that strip, on the line it always stands on, and the page
+  // gets the bar's place. A phone held sideways has such a margin on both sides, for its camera: there it stays a bar.
+  _place() {
+    const w = this.shadowRoot?.querySelector(".w"); if (!w || !this.isConnected) return;
+    const css = getComputedStyle(document.documentElement), inset = (side) => parseFloat(css.getPropertyValue(`--safe-area-inset-${side}`)) || 0, strip = inset("right");
+    let n = this; while (n && n.localName !== "hui-view-footer") n = n.parentNode || n.host;
+    const aside = !!n && strip >= 56 && inset("left") < 1;
+    if (aside) w.style.setProperty("--aside", `${Math.round(this.getBoundingClientRect().right - innerWidth + (strip - 48) * 2 / 3)}px`); // (under the middle of the clock)
+    if (aside === !!this._aside) return;
+    this._aside = aside; w.classList.toggle("aside", aside);
+  }
   // What can be typed, shown once when the page opens: three searches that fit this home, then the bar's own words again
   // and rest. Not with words of your own in the bar, in another language than the search's, or when things should not move.
   _examples() {
-    clearTimeout(this._turn); if (this._config?.placeholder) return;
+    clearTimeout(this._turn); if (this._config?.placeholder || this._aside) return;
     const h = this._hass, lang = h.locale?.language || h.language || "en"; if (!/^en\b/i.test(lang) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const show = examples(h).map((x) => `Try “${x}”`).concat(this._text); let i = 0;
     const next = () => { if (document.hidden) { this._turn = setTimeout(next, 3000); return; } const l = this._line, t = show[i++]; l.className = "out"; this._turn = setTimeout(() => { l.textContent = t; l.className = "in"; void l.offsetWidth; l.className = ""; if (i < show.length) this._turn = setTimeout(next, 3400); }, 300); };
     if (show.length > 1) this._turn = setTimeout(next, 3000);
   }
-  disconnectedCallback() { clearTimeout(this._turn); if (this._line) { this._line.textContent = this._text; this._line.className = ""; } setTimeout(() => { const p = current(); if (p && p._host === this && !this.isConnected) p.close(); }, 1500); }
+  disconnectedCallback() { clearTimeout(this._turn); removeEventListener("resize", this._placed); this._ro?.disconnect(); this._ro = null; if (this._line) { this._line.textContent = this._text; this._line.className = ""; } setTimeout(() => { const p = current(); if (p && p._host === this && !this.isConnected) p.close(); }, 1500); }
   getCardSize() { return 1; }
   getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
 }

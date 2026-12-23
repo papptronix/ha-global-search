@@ -11,6 +11,8 @@ export const BAR = `
   .bar i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--text-primary-color, #fff); background: linear-gradient(150deg, color-mix(in srgb, var(--primary-color) 78%, #fff), var(--primary-color)); }
   .rtl .bar { padding: 0 7px 0 20px; }
   .bar:active { transform: scale(.975); }
+  /* a folded phone with its clock at the side: a round button in the strip under it (card.js _place) */
+  .aside { position: relative; height: 0; } .aside .bar { position: absolute; bottom: 0; right: var(--aside, 0); width: 48px; padding: 0; justify-content: center; } .aside .bar span { display: none; } .aside .bar i { background: none; color: var(--primary-text-color); } .aside .bar svg { width: 24px; height: 24px; } .aside .bar:active { transform: scale(.92); }
   .bar.away { opacity: 0; }
   .bar:focus { outline: 2px solid var(--primary-color); outline-offset: 2px; } .bar:focus:not(:focus-visible) { outline: none; } /* (a browser that does not know :focus-visible drops the second rule, and keeps the outline) */
   svg { width: 20px; height: 20px; fill: currentColor; flex: none; }

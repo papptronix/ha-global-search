@@ -49,7 +49,8 @@ appear as you type. History, runs and recordings are asked from your Home Assist
 2. **Reload the page**, so your browser loads the card.
 3. **Add the card.** Edit a dashboard → **Add card** → **Global Search**.
 4. **Better: in the footer.** There it stays at the bottom of the screen while you scroll. In a sections view press **Add
-   footer**, pick Global Search and turn on **Raised**.
+   footer**, pick Global Search and turn on **Raised**. On a folded phone whose clock is at the side
+   (iPhone Duo) it is a round button in the free strip under the clock, and the page gets the bar's place.
 
 ---
 

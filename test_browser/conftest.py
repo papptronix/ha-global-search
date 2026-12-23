@@ -19,7 +19,7 @@ def page(browsers):
     open_, p = browsers
     pages = []
 
-    def make(query="", phone=True, engine="chromium", init=None, **more):
+    def make(query="", phone=True, engine="chromium", init=None, size=None, **more):
         """init: a script that runs in the page before anything else (an older browser, played). more: for the browser's context."""
         b = open_.setdefault(engine, None) or getattr(p, engine).launch()
         open_[engine] = b
@@ -30,6 +30,8 @@ def page(browsers):
         if init:
             ctx.add_init_script(init)
         pg = ctx.new_page()
+        if size:
+            pg.set_viewport_size({"width": size[0], "height": size[1]})
         pg.set_default_timeout(4000)
         pg.problems = []
         pg.on("pageerror", lambda e: pg.problems.append(str(e)))

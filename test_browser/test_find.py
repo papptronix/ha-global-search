@@ -104,10 +104,63 @@ def test_what_happened(page):
     row(pg, "Hall motion lights").locator(".open").tap()
     assert pg.evaluate("demo.went") == "/config/automation/trace/a1?run_id=r1"
     ask(pg, "red car")
-    assert "best_nest/search" not in str(pg.evaluate("demo.calls")), "the AI is asked only on a tap"
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(500)
+    assert pg.get_by_text("in camera pictures").count() == 0 and asked(pg) == 0, "the AI search is off until it is turned on"
+
+
+def asked(pg):
+    return pg.evaluate("demo.calls.filter((c) => c[0] === 'best_nest/search').length")
+
+
+def test_the_ai_looks_at_the_pictures_on_a_tap(page):
+    pg = page("ai")
+    ask(pg, "red car")
+    pg.wait_for_timeout(1800)
+    assert asked(pg) == 0, "never by typing alone"
     pg.get_by_text("in camera pictures").tap()
     pg.wait_for_timeout(500)
-    assert "A red car in the drive" in pg.locator(".rows").inner_text()
+    assert "A red car in the drive" in pg.locator(".rows").inner_text() and asked(pg) == 1
+
+
+@pytest.mark.parametrize("phone", [True, False])
+def test_search_on_the_keyboard_looks_at_the_pictures_when_nothing_else_is_found(page, phone):
+    pg = page("ai", phone=phone)
+    assert pg.evaluate("document.querySelector('global-search-card') && true")
+    ask(pg, "red car", 600)
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(500)
+    assert "A red car in the drive" in pg.locator(".rows").inner_text() and asked(pg) == 1
+    pg.locator("input").fill("blue")
+    pg.locator("input").fill("red car")
+    pg.wait_for_timeout(600)
+    pg.locator("input").press("Enter")
+    pg.wait_for_timeout(500)
+    assert "A red car in the drive" in pg.locator(".rows").inner_text() and asked(pg) == 1, "the same words are asked once"
+
+
+def test_search_pressed_early_waits_for_the_other_answers(page):
+    pg = page("ai")
+    ask(pg, "red car", 0)
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(1000)
+    assert asked(pg) == 1 and "A red car in the drive" in pg.locator(".rows").inner_text()
+
+
+@pytest.mark.parametrize("words", ["kitchen", "front", "anything unlocked", "last person seen", "zz"])
+def test_search_on_the_keyboard_asks_no_ai_when_there_is_an_answer(page, words):
+    pg = page("ai")
+    ask(pg, words, 0)
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(1000)
+    assert asked(pg) == 0
+
+
+def test_room_between_the_results_and_the_field(page):
+    pg = page()
+    ask(pg, "kitchen")
+    gap = pg.evaluate("(() => { const r = document.querySelector('global-search-panel').shadowRoot, b = (q) => r.querySelector(q).getBoundingClientRect(); return b('.box').top - b('.list').bottom; })()")
+    assert 10 <= gap <= 16
 
 
 def test_nothing_moves_when_late_results_come(page):

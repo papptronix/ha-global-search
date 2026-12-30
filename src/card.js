@@ -5,8 +5,8 @@ import { KINDS, ONLY } from "./things.js";
 
 const VERSION = typeof __VERSION__ === "string" ? __VERSION__ : "dev"; // (the build puts the number in)
 const LISTS = ["exclude", "confirm", "only", "may_be_offline"];
-const LABEL = { placeholder: "Text in the bar", float: "Raised, for a dashboard's footer", shift: "Move the bar up or down", only: "Search only these (none picked: everything)", confirm: "Ask first before using these", exclude: "Leave these out of the search", may_be_offline: "Never list these as offline" };
-const HELP = { shift: "A CSS length, such as -8px", confirm: "Entity ids. * stands for anything: script.party*", exclude: "Entity ids. * stands for anything: sensor.*_battery", may_be_offline: "Labels, or entity ids with *" };
+const LABEL = { placeholder: "Text in the bar", float: "Raised, for a dashboard's footer", shift: "Move the bar up or down", ai_search: "Search camera pictures with AI", only: "Search only these (none picked: everything)", confirm: "Ask first before using these", exclude: "Leave these out of the search", may_be_offline: "Never list these as offline" };
+const HELP = { ai_search: "Needs Best Nest Camera, with an AI chosen in its settings. Your AI provider may charge for it", shift: "A CSS length, such as -8px", confirm: "Entity ids. * stands for anything: script.party*", exclude: "Entity ids. * stands for anything: sensor.*_battery", may_be_offline: "Labels, or entity ids with *" };
 
 /** Searches that find something in this home: a room's lights, what is on, and what a door did last night. */
 export function examples(h) {
@@ -20,7 +20,7 @@ class GlobalSearchCard extends HTMLElement {
   static getStubConfig() { return {}; }
   static getConfigForm() {
     const names = { text: { multiple: true } }, kinds = { select: { multiple: true, options: Object.keys(ONLY).map((value) => ({ value, label: KINDS[ONLY[value]] })) } };
-    return { schema: [{ name: "placeholder", selector: { text: {} } }, { name: "float", selector: { boolean: {} } }, { name: "shift", selector: { text: {} } }, { name: "only", selector: kinds }, { name: "confirm", selector: names }, { name: "exclude", selector: names }, { name: "may_be_offline", selector: names }], computeLabel: (s) => LABEL[s.name], computeHelper: (s) => HELP[s.name] };
+    return { schema: [{ name: "placeholder", selector: { text: {} } }, { name: "float", selector: { boolean: {} } }, { name: "shift", selector: { text: {} } }, { name: "ai_search", selector: { boolean: {} } }, { name: "only", selector: kinds }, { name: "confirm", selector: names }, { name: "exclude", selector: names }, { name: "may_be_offline", selector: names }], computeLabel: (s) => LABEL[s.name], computeHelper: (s) => HELP[s.name] };
   }
   setConfig(config) {
     for (const k of LISTS) if (config[k] != null && ![].concat(config[k]).every((x) => typeof x === "string")) throw new Error(`${k} must be a list of names`);

@@ -36,7 +36,7 @@ class GlobalSearchPanel extends HTMLElement {
   constructor() {
     super();
     const r = this.attachShadow({ mode: "open" });
-    r.innerHTML = `<style>${PANEL}</style><dialog aria-label="Search"><div class="glass"></div><div class="sheet"><div class="list"><div class="rows"></div></div><div class="say" role="status"></div><div class="in"><div class="box"><span class="lens">${icon(GLASS)}<i></i></span><button class="room" hidden><span class="rn"></span><span class="rx" aria-hidden="true">✕</span></button><span class="f"><span class="ghost" aria-hidden="true"><i></i><span></span></span><input type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search"></span><button class="x" aria-label="Clear" hidden>${icon(CROSS)}</button></div><button class="close" aria-label="Close">${icon(CROSS)}</button></div></div></dialog>`;
+    r.innerHTML = `<style>${PANEL}</style><dialog aria-label="Search"><div class="glass"></div><div class="sheet"><div class="list"><div class="rows"></div></div><div class="say" role="status"></div><div class="in"><div class="box"><span class="lens">${icon(GLASS)}<i></i></span><button class="room" hidden><span class="rn"></span><span class="rx" aria-hidden="true">✕</span></button><span class="f"><span class="ghost" aria-hidden="true"><i></i><span></span></span><input type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search"></span><button class="x" aria-label="Clear" hidden>${icon(CROSS)}</button></div><button class="close" aria-label="Close">${icon(CROSS)}</button></div></div></dialog>`;
     const $ = (q) => r.querySelector(q);
     this._d = $("dialog"); this._list = $(".list"); this._rows = $(".rows"); this._box = $(".box"); this._in = $("input"); this._x = $(".x"); this._sheet = $(".sheet"); this._glass = $(".glass"); this._ghost = $(".ghost"); this._roomB = $(".room"); this._roomN = $(".rn"); this._say = $(".say"); this._shown = []; this._signed = new Map(); this._turn = 0;
     this._in.addEventListener("input", () => { this._sel = 0; this._kind = null; this._find(); this._list.scrollTop = 0; this._settle(150); });
@@ -252,7 +252,7 @@ class GlobalSearchPanel extends HTMLElement {
     };
     let inIt = null; const led = new Map(); // a room typed by name: { name, first }, for its own group; and the names of the groups a kind or a state leads with
     const some = (keys, lit = 3) => { for (const k of keys) { const list = groups.get(k); if (list?.length) add(k === "room" ? inIt.name : led.get(k) || NAMES[k], list, { all: k, most: led.has(k) ? (list.length > 6 ? 4 : 6) : k === "light" ? lit : k === "room" ? inIt.first : k === "control" ? 4 : k === "activity" && when.said ? 6 : 3 }); } }; // a short group that leads is shown whole
-    const say = (t) => { const n = el("div", "none", t); this._rows.append(n); this._none = n; }, aiRow = () => { if (!this._ai?.isConnected && !idle && !this._room && text.length > 2 && !this._waiting && hasRecordings(this._hass) && (kind === "event" || (!kind && (lead === "event" || !hits.length || past.includes("event"))))) this._rows.append((this._ai = this._pictures(text))); };
+    const say = (t) => { const n = el("div", "none", t); this._rows.append(n); this._none = n; }, aiRow = () => { if (!this._ai?.isConnected && !idle && !this._room && text.length > 2 && !this._waiting && this._canLook() && (kind === "event" || (!kind && (lead === "event" || !hits.length || past.includes("event"))))) this._rows.append((this._ai = this._pictures(text))); this._seek(); };
     const soon = () => { if (!kind && (this._waiting || this._late?.size)) this._rows.append((this._bone = this._bones(2, { late: true, still: !this._waiting, pic: !!this._late?.has("event") && this._late.size === 1 }))); };
     const missed = () => { if (this._failed && !this._late?.size && !this._waiting && !this._missN?.isConnected) this._rows.append((this._missN = el("div", "note", "Some of what happened could not be loaded."))); };
     if (more && (!when.said || Array.isArray(more)) && !kind && this._rows.childElementCount) { // the past, under what is already there: nothing moves
@@ -420,14 +420,23 @@ class GlobalSearchPanel extends HTMLElement {
   }
   _nothing() { const typed = this._in.value.trim(), room = this._room?.title; return typed ? `Nothing found for “${typed}”${room ? ` in ${room}` : ""}` : room ? `Nothing in ${room} yet` : "Nothing found"; }
 
-  // The last row: have the AI look at the pictures. It takes a few seconds and may cost something, so only on a tap.
+  // The AI can look at the pictures: only where that is turned on (`ai_search`), and recordings are searched at all.
+  _canLook() { const only = onlyOf(this._config); return this._config?.ai_search === true && hasRecordings(this._hass) && (!only.length || only.includes("event")); }
+  // The keyboard's Search: when nothing else was found, the AI looks at the pictures at once. Pressed while answers are still
+  // on their way, it waits for them. Never by typing alone.
+  _enter() { if (this._idle || !this._in.value.trim()) return; this._go = this._said; this._seek(); }
+  _seek() {
+    if (!this._go || this._go !== this._said || this._waiting || this._late?.size || this._asking) return;
+    this._go = null; if (!this._shown.length && !this._line && this._ai?.isConnected) this._ai.querySelector("button").click(); // (one that is looking, or has looked, is disabled)
+  }
+  // The last row: have the AI look at the pictures. It takes a few seconds and may cost something, so only when asked.
   _pictures(text) {
     const g = el("div", "g"), n = el("div", "row"), b = el("button", "open"), ic = el("span", "ic"), tx = el("span", "tx"), s = el("span", "s", "Your AI looks at the recordings"), said = this._said; g.style.marginTop = "14px";
     if (customElements.get("ha-icon")) { const i = document.createElement("ha-icon"); i.icon = "mdi:image-search"; ic.append(i); } else ic.textContent = "?";
     tx.append(el("span", "t whole", `Find “${text}” in camera pictures`), s); b.append(ic, tx); n.append(b); g.append(n);
     b.addEventListener("click", async () => {
       b.disabled = true; s.textContent = "Looking at the pictures…"; this._looking = said; this._busy(); const wait = this._bones(3, { pic: true }); g.after(wait); ic.classList.add("wait"); wait.scrollIntoView?.({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      try { const w = this._when, found = (await askPictures(this._hass, text)).filter((e) => (w.from == null || e.t >= w.from) && (w.to == null || e.t <= w.to)); if (said !== this._said) return; if (!found.length) { s.textContent = "Nothing like that in the pictures"; return; } this._past = { ...this._past, event: found }; this._settle(); this._kind = "event"; this._show(); this._list.scrollTop = 0; } catch (e) { s.textContent = e?.message || "It didn't work"; s.classList.add("bad"); b.disabled = false; } finally { wait.remove(); ic.classList.remove("wait"); if (this._looking === said) this._looking = null; this._busy(); }
+      try { const w = this._when, found = (await askPictures(this._hass, text)).filter((e) => (w.from == null || e.t >= w.from) && (w.to == null || e.t <= w.to)); if (w.newest) found.sort((a, b) => b.t - a.t); if (said !== this._said) return; if (!found.length) { s.textContent = "Nothing like that in the pictures"; return; } this._past = { ...this._past, event: found }; this._settle(); this._kind = "event"; this._show(); this._list.scrollTop = 0; } catch (e) { s.textContent = e?.message || "It didn't work"; s.classList.add("bad"); b.disabled = false; } finally { wait.remove(); ic.classList.remove("wait"); if (this._looking === said) this._looking = null; this._busy(); }
     });
     return g;
   }
@@ -557,7 +566,7 @@ class GlobalSearchPanel extends HTMLElement {
     if (e.isComposing || e.keyCode === 229 || (e.key === "Enter" && e.repeat)) return; // (229: the Enter that ends a word of Japanese or Chinese in Safari)
     if ((e.key === "Tab" || e.key === (getComputedStyle(this._in).direction === "rtl" ? "ArrowLeft" : "ArrowRight")) && this._rest && !e.shiftKey && this._in.selectionStart === this._in.value.length) { e.preventDefault(); this._in.value += this._rest; this._find(); } // (the arrow that goes on in the words: to the left in Hebrew)
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); this._select((this._sel || 0) + (e.key === "ArrowDown" ? 1 : -1)); }
-    else if (e.key === "Enter") { e.preventDefault(); const hover = matchMedia("(hover: hover)").matches; if (hover && !this._idle && this._shown[this._sel || 0]) this._open(this._shown[this._sel || 0]); else this._in.blur(); } // on a phone: puts the keyboard away, to tap
+    else if (e.key === "Enter") { e.preventDefault(); const hover = matchMedia("(hover: hover)").matches; if (hover && !this._idle && this._shown[this._sel || 0]) this._open(this._shown[this._sel || 0]); else { this._in.blur(); this._enter(); } } // on a phone: puts the keyboard away, to tap
     else if (e.key === "Backspace") { // leaves the room, but not as the key held down to clear the words: that stops at the room (held: it says so, was not let go, or came again at once)
       const held = e.repeat || this._bsDown || e.timeStamp - this._bsAt < 150; this._bsDown = !e.metaKey; this._bsAt = e.timeStamp; // (a Mac never says that a key was let go while ⌘ is down)
       if (!held && !this._in.value && this._room) { this._room = null; this._find(); }

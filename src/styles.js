@@ -82,7 +82,7 @@ export const PANEL = `
   .dim input::-moz-range-track { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 20%, transparent); } .dim input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--primary-text-color); }
   .none { white-space: pre-line; line-height: 1.55; padding: 34px 16px; text-align: center; color: var(--secondary-text-color); }
   .note { padding: 16px 6px 0; min-height: 35px; font-size: 15px; color: var(--secondary-text-color); } /* (keeps its place when it has no more to say) */
-  .in { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px calc(var(--gs-r) + 16px) calc(var(--gs-low, 0px) + 10px) calc(var(--gs-l) + 16px); }
+  .in { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px calc(var(--gs-r) + 16px) calc(var(--gs-low, 0px) + 10px) calc(var(--gs-l) + 16px); }
   .box, .close { background: color-mix(in srgb, var(--primary-text-color) 13%, transparent); box-shadow: var(--edge), 0 8px 30px rgba(0,0,0,.22); }
   .box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 5px 0 16px; border-radius: 25px; }
   .lens { flex: none; display: grid; place-items: center; width: 21px; height: 21px; } .lens > * { grid-area: 1 / 1; } .lens svg { width: 100%; height: 100%; fill: var(--secondary-text-color); transition: opacity .2s; }

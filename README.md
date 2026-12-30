@@ -27,7 +27,7 @@ Assistant.
 - ⏳ **Shows what's still coming.** Results appear at once. While history or recordings load, a small wheel turns in the search field and grey rows hold their place.
 - 🛑 **Careful.** Unlocking, a garage door or a valve asks before it does anything.
 - ⚡ **Nothing to set up.** One card. It already knows your home.
-- 🔒 **Private.** It runs in your browser and talks only to your Home Assistant.
+- 🔒 **Private.** It runs in your browser and talks only to your Home Assistant. AI search of camera pictures is off until you turn it on.
 
 <p align="center"><img src="docs/screens.png" alt="Global Search on three phones: “what is on” lists the lights that are on, “kitchen” shows the room with its lights and a dimmer, and “front door” shows the lock and who used it" width="800"></p>
 
@@ -63,6 +63,7 @@ appear as you type. History, runs and recordings are asked from your Home Assist
 | `lights` · `tv` · `locks` · `kitchen lights` | That kind of thing, what is on first |
 | `what is on` · `doors open` · `unlocked` · `offline` | What is on, open, unlocked or offline right now, or a line saying that nothing is |
 | `front door last night` · `garage yesterday` · `today` | What happened, and who did it |
+| `last package seen` · `last person` | The newest camera recording of it |
 | `hue` · `backup` · `template` | Integrations, devices, settings pages and tools, for administrators |
 
 Tap a row to open it, or use its switch or button without leaving the search. With a keyboard: the arrows, Enter, and
@@ -77,6 +78,7 @@ None are needed. All but `pages` are in the card's editor.
 | `placeholder` | The text in the bar. Without it: Search your home |
 | `float` | `true` raises the bar with a shadow, for a view's footer |
 | `shift` | Moves the bar up or down by a CSS length, such as `-8px` |
+| `ai_search` | `true` lets your AI look through the camera pictures. Off unless you turn it on, see [below](#ai-search-of-camera-pictures) |
 | `only` | Search only these: `controls`, `scenes` (with scripts, automations and buttons), `rooms`, `sensors`, `camera_events`, `activity`, `runs`, `pages`, `integrations`, `devices`, `actions` |
 | `exclude` | Entities to leave out. `*` stands for anything: `sensor.*_battery` |
 | `confirm` | Entities that ask first, besides the ones that always do: `script.party*` |
@@ -95,6 +97,17 @@ may_be_offline:
 pages:
   media_player.tv: /dashboard-home/tv
 ```
+
+## AI search of camera pictures
+
+Off by default. It finds what no description says, such as `red car` or `someone with an umbrella`.
+
+1. Install [Best Nest Camera](https://github.com/papptronix/ha-best-nest-camera) and choose an AI in its settings.
+2. In this card's editor turn on **Search camera pictures with AI** (`ai_search: true`).
+
+Then press **Search** on the keyboard (Enter on a computer): when nothing else is found, your AI looks through the pictures. When
+there are other results, tap **Find “…” in camera pictures** at the end of the list. Typing alone never asks the AI, and
+the same words again within five minutes are not asked twice. Your AI provider may charge for each search.
 
 ## Good to know
 
@@ -129,7 +142,9 @@ pages:
 
 ## Privacy
 
-Everything happens in your browser, with your own Home Assistant. Nothing is sent anywhere else.
+Everything happens in your browser, with your own Home Assistant. Nothing is sent anywhere else, unless you turn on
+`ai_search`: then your words, the camera pictures and their descriptions go to the AI you chose in Best Nest Camera, when you
+ask for it.
 
 ## Development
 

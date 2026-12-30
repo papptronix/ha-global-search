@@ -1,4 +1,4 @@
-// The card on a pretend Home Assistant. ?light ?guest ?noicons (Home Assistant's icons come late, or not at all)
+// The card on a pretend Home Assistant. ?light ?guest ?noicons ?ai (Home Assistant's icons come late, or not at all)
 import "../dist/ha-global-search.js";
 const q = new URLSearchParams(location.search), calls = []; if (!q.has("noicons")) await import("./icons.js"); document.documentElement.classList.toggle("light", q.has("light"));
 const st = (id, state, name, a = {}) => [id, { entity_id: id, state, attributes: { friendly_name: name, ...a } }], dim = { supported_color_modes: ["color_temp"], brightness: 140 };
@@ -19,6 +19,6 @@ let hass = { states, entities, devices: { d1: { id: "d1", name: "Vacuum", manufa
     case "logbook/get_events": return [["lock.front_door", "unlocked", 20e5, "me"], ["lock.front_door", "locked", 18e5], ["lock.front_door", "unlocked", 8e5, "me"], ["lock.front_door", "locked", 6e5]].filter(([e]) => m.entity_ids.includes(e)).map(([entity_id, state, a, context_user_id]) => ({ entity_id, state, when: (now - a) / 1e3, context_user_id }));
     case "media_source/browse_media": return { children: m.media_content_id.endsWith("bestnest") ? [...new Set(ago.map((a) => day(now - a)))].map((title) => ({ title })) : ago.filter((a) => m.media_content_id.endsWith(day(now - a))).map((a, i) => ({ title: `${stamp(now - a)}.${["front_yard", "doorbell", "garage", "front_yard"][ago.indexOf(a)]}.${["person", "ring", "motion", "person"][ago.indexOf(a)]}.Walkway.4.18.m1.jpg` })) };
     case "auth/sign_path": return { path: pic }; case "best_nest/search": { const a = ago[0]; return { matches: [{ day: day(now - a), base: `${stamp(now - a)}.front_yard.person.Walkway.4.18.m1`, why: "A red car in the drive" }] }; } } return null; } };
-const el = document.createElement("global-search-card"); el.setConfig({ float: true }); document.getElementById("foot").append(el); el.hass = hass;
+const el = document.createElement("global-search-card"); el.setConfig({ float: true, ...(q.has("ai") ? { ai_search: true } : {}) }); document.getElementById("foot").append(el); el.hass = hass;
 function set(e, state, a) { hass = { ...hass, states: { ...hass.states, [e]: { ...hass.states[e], state, attributes: { ...hass.states[e].attributes, ...a } } } }; el.hass = hass; }
 window.demo = { el, set, calls, views, labels: [], hass: () => hass }; addEventListener("hass-more-info", (e) => { demo.more = e.detail.entityId; }); addEventListener("location-changed", () => { demo.went = location.pathname + location.search; });

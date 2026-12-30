@@ -16,6 +16,7 @@ export function moment(day, h, m, s, tz) {
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const HINTS = dict({ history: "activity", activity: "activity", happened: "activity", event: "event", events: "event", recording: "event", recordings: "event", clip: "event", clips: "event", footage: "event", ran: "run", runs: "run", triggered: "run", trace: "run", traces: "run" });
 const SEEN_BY_CAMERAS = ["person", "people", "someone", "somebody", "visitor", "visitors", "delivery", "deliveries", "courier", "package", "packages", "parcel", "parcels"]; // these words are about the cameras, and stay part of the search
+const NEWEST = ["last", "latest", "newest"], CAME = ["seen", "spotted", "detected", "delivered", "arrive", "arrived", "come", "came", "time"]; // "when did the last package come"
 
 /**
  * "front door last night" -> { rest: "front door", from, to, said: true, first } (times in ms; said: the past was asked for).
@@ -35,10 +36,15 @@ export function readWhen(text, now, tz, cameras = true) {
   cut(/ (?:in the |the )?(?:last|past) (?:(\d{1,3}) )?(hour|day|week|minute|min)s? /, (m) => [now - (+m[1] || 1) * { minute: 6e4, min: 6e4, hour: HOUR, day: DAY, week: 7 * DAY }[m[2]], now]);
   cut(/ (\d{1,3}|an?) (min|minute|hour|day|week)s? ago /, (m) => { const n = +m[1] || 1; if (["day", "week"].includes(m[2])) { const d = n * (m[2] === "week" ? 7 : 1); return [at(back(d), 0), Math.min(now, at(back(d), 24))]; } const u = m[2] === "hour" ? HOUR : 6e4; return m[2] === "hour" ? [now - (n + 0.5) * u, now - (n - 0.5) * u] : [now - (n + 3) * u, Math.min(now, now - (n - 3) * u)]; });
   cut(new RegExp(` (?:on |last )?(${DAYS.join("|")})(?: (morning|afternoon|evening|night))? `), (m) => { const wd = new Date(`${today}T12:00:00Z`).getUTCDay(), n = (wd - DAYS.indexOf(m[1]) + 7) % 7 || 7; const [a, b] = { morning: [5, 12], afternoon: [12, 18], evening: [17, 24], night: [18, 31] }[m[2]] || [0, 24]; return [at(back(n), a), Math.min(now, at(back(n), b))]; });
+  s = s.replace(/ most recent /, " latest ");
   const kept = s.trim().split(" ").filter((w) => { if (!w) return false; const hint = HINTS[w]; if (hint && (cameras || hint !== "event")) { first = first || hint; return false; } return true; });
+  // "last package seen", "latest person at the front door": the newest one is meant, and those words are in no description.
+  const about = (w) => SEEN_BY_CAMERAS.includes(w) || w === "ring" || w in ALIKE || [...CAR, ...PET, ...PARCEL].includes(w), newest = cameras && (!first || first === "event") && (kept.some((w, i) => NEWEST.includes(w) && kept[i + 1] && about(kept[i + 1])) || (kept.some(about) && kept.includes("seen")));
+  if (newest) { for (let i = kept.length; i--;) if (NEWEST.includes(kept[i]) || CAME.includes(kept[i])) kept.splice(i, 1); }
   if (cameras && !first && kept.some((w) => SEEN_BY_CAMERAS.includes(w))) { first = "event"; kept.forEach((w, i) => { if (["people", "someone", "somebody", "visitor", "visitors"].includes(w)) kept[i] = "person"; }); }
+  if (newest) first = "event";
   if ((from != null || first) && kept.length) for (const w of ["when", "did", "was", "were", "who", "what", "the", "at", "in", "on", "of", "from", "my"]) for (let i; kept.length > 1 && (i = kept.indexOf(w)) >= 0;) kept.splice(i, 1);
-  return { rest: kept.join(" "), from, to, said: from != null || !!first, first };
+  return { rest: kept.join(" "), from, to, said: from != null || !!first, first, newest };
 }
 
 // "9:41 PM", "Yesterday 9:41 PM", "Fri 9:41 PM", "Dec 3, 9:41 PM"
@@ -156,7 +162,7 @@ export async function lookBack(hass, when, now = Date.now(), soon = SOON) {
   const ids = (when.ids || []).filter(when.may || (() => true)), may = when.may || (() => true), want = (k) => !when.kinds || when.kinds.includes(k);
   const from = when.from ?? now - 7 * DAY, to = when.to ?? now, within = (l) => l.filter((x) => x.t >= from && x.t <= to), find = (l) => (when.rest ? makeIndex(l, l[0]?.kind === "event" ? ALIKE : {})(when.rest, { limit: 200 }).sort((x, y) => y.t - x.t) : l);
   const ask = {}, none = { list: [], told: [] };
-  if (hasRecordings(hass) && want("event")) ask.event = recordings(hass, from, to).then((l) => ({ list: find(l), told: [] }));
+  if (hasRecordings(hass) && want("event")) ask.event = recordings(hass, when.newest && when.from == null ? now - 14 * DAY : from, to).then((l) => ({ list: find(l), told: [] }));
   if (want("activity")) ask.activity = activity(hass, ids, from, when.to, MOST).then((l) => ({ list: l, told: when.from == null && l.length < MOST ? ids : [] }));
   if (want("run_")) ask.run_ = runs(hass).then((l) => ({ list: real(find(within(l).filter((x) => !x.of || may(x.of)))), told: [] }));
   const late = {}, got = {}; let failed = false;
@@ -188,8 +194,12 @@ export const notable = (hass) => Object.values(hass.states).filter((s) => { cons
 const described = (e, said, hass) => ({ ...e, ...(said ? { title: said.split(" · ")[0].replace(/^./, (c) => c.toUpperCase()) } : {}), sub: said ? [e.words[0][0], tell(e.t, hass)].join(" · ") : [tell(e.t, hass), e.where, e.len ? `${e.len} sec` : ""].filter(Boolean).join(" · "), fields: [...e.words, [said, 0.95]] });
 
 // Best Nest Camera can also look at the pictures themselves ("red car"), with the AI chosen in its settings: only when asked.
+// The same words again within five minutes get the same answer: each question may cost something.
+let last = null;
 export async function askPictures(hass, words) {
-  const r = await hass.callWS({ type: "best_nest/search", query: words });
+  if (last?.words !== words || Date.now() - last.at > 3e5) last = { words, at: Date.now(), answer: hass.callWS({ type: "best_nest/search", query: words }) };
+  const mine = last, r = await mine.answer.catch((e) => { if (last === mine) last = null; throw e; });
+  if (r.error && last === mine) last = null;
   if (r.error) throw new Error(r.error === "no_ai" ? "Choose an AI in Best Nest Camera's settings first" : "The AI didn't answer");
   const out = [];
   for (const m of r.matches || []) { const e = (await folder(hass, m.day)).find((x) => x.base === m.base); if (e) out.push(described(e, m.why || "", hass)); }

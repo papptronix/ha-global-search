@@ -105,6 +105,12 @@ test("time in plain words", () => {
   assert.deepEqual(said("someone at the front yard"), ["person front yard", null, null, "event"]);
   assert.equal(readWhen("kitchen lights", NOW, TZ).said, false);
 });
+test("the last one seen: the newest recording of it is meant", () => {
+  for (const [q, rest] of [["last package seen", "package"], ["last package", "package"], ["when was the last package delivered", "package"], ["most recent delivery", "delivery"], ["latest person at the front door", "person front door"], ["last visitor", "person"], ["package last seen", "package"], ["last dog seen", "dog"], ["last ring", "ring"]]) { const w = readWhen(q, NOW, TZ); assert.deepEqual([w.rest, w.first, w.newest, w.from], [rest, "event", true, null], q); }
+  const y = readWhen("last package yesterday", NOW, TZ); assert.equal(y.rest, "package"); assert.ok(y.from && y.newest);
+  for (const q of ["last seen", "phone last seen", "last backup", "car", "latest version", "last"]) assert.deepEqual([readWhen(q, NOW, TZ).rest, readWhen(q, NOW, TZ).newest], [q, false], q);
+  assert.deepEqual([readWhen("last package seen", NOW, TZ, false).rest, readWhen("last package seen", NOW, TZ, false).said], ["last package seen", false], "no recordings: words like any other");
+});
 test("clock times across the change to summer time", () => { for (const d of ["2026-03-08", "2026-11-01", "2026-07-04"]) for (const h of [0, 5, 12, 23]) { const t = moment(d, h, 15, 0, TZ); assert.equal(dayOf(t, TZ), d); assert.equal(new Date(t).toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }), `${String(h).padStart(2, "0")}:15`); } });
 test("looking back: recordings, activity and runs, only what fits and in time", async () => {
   const h = { ...hass, config: { components: ["best_nest"], time_zone: TZ }, locale: { language: "en", time_zone: "server", time_format: "12" }, formatEntityState: (s) => s.state.replace(/^./, (c) => c.toUpperCase()), user: { is_admin: true, id: "u1" },
